@@ -1,0 +1,862 @@
+{
+  "$defs": {
+    "Bass": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "enum": [
+            "root_whole",
+            "root_fifth",
+            "root_eighths",
+            "root_offbeat",
+            "octave_pump",
+            "walking"
+          ],
+          "title": "Pattern",
+          "type": "string"
+        },
+        "instrument": {
+          "default": "finger_bass",
+          "enum": [
+            "grand_piano",
+            "bright_piano",
+            "electric_piano",
+            "electric_piano_2",
+            "music_box",
+            "vibraphone",
+            "marimba",
+            "organ",
+            "nylon_guitar",
+            "clean_guitar",
+            "acoustic_bass",
+            "finger_bass",
+            "pick_bass",
+            "fretless_bass",
+            "synth_bass",
+            "synth_bass_2",
+            "strings",
+            "slow_strings",
+            "synth_strings",
+            "choir",
+            "trumpet",
+            "alto_sax",
+            "flute",
+            "pan_flute",
+            "square_lead",
+            "saw_lead",
+            "new_age_pad",
+            "warm_pad",
+            "poly_pad",
+            "kalimba"
+          ],
+          "title": "Instrument",
+          "type": "string"
+        },
+        "mix": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "volume": 0.8,
+            "pan": 0.0,
+            "reverb": 0.2
+          }
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "title": "Bass",
+      "type": "object"
+    },
+    "Chord": {
+      "additionalProperties": false,
+      "properties": {
+        "rn": {
+          "description": "Roman numeral relative to the key, e.g. i7, VImaj7, V7, iiø7, bVII",
+          "pattern": "^[b#]?(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i)(o|ø|\\+)?(maj7|maj9|7|9|11|13|6|add9|sus2|sus4)?$",
+          "title": "Rn",
+          "type": "string"
+        },
+        "beats": {
+          "exclusiveMinimum": 0,
+          "maximum": 16,
+          "multipleOf": 0.5,
+          "title": "Beats",
+          "type": "number"
+        }
+      },
+      "required": [
+        "rn",
+        "beats"
+      ],
+      "title": "Chord",
+      "type": "object"
+    },
+    "Chords": {
+      "additionalProperties": false,
+      "properties": {
+        "voicing": {
+          "default": "triads",
+          "enum": [
+            "triads",
+            "sevenths",
+            "extended"
+          ],
+          "title": "Voicing",
+          "type": "string"
+        },
+        "rhythm": {
+          "default": "sustain",
+          "enum": [
+            "sustain",
+            "pulse_quarters",
+            "stabs_offbeat",
+            "arp_up"
+          ],
+          "title": "Rhythm",
+          "type": "string"
+        },
+        "instrument": {
+          "default": "electric_piano",
+          "enum": [
+            "grand_piano",
+            "bright_piano",
+            "electric_piano",
+            "electric_piano_2",
+            "music_box",
+            "vibraphone",
+            "marimba",
+            "organ",
+            "nylon_guitar",
+            "clean_guitar",
+            "acoustic_bass",
+            "finger_bass",
+            "pick_bass",
+            "fretless_bass",
+            "synth_bass",
+            "synth_bass_2",
+            "strings",
+            "slow_strings",
+            "synth_strings",
+            "choir",
+            "trumpet",
+            "alto_sax",
+            "flute",
+            "pan_flute",
+            "square_lead",
+            "saw_lead",
+            "new_age_pad",
+            "warm_pad",
+            "poly_pad",
+            "kalimba"
+          ],
+          "title": "Instrument",
+          "type": "string"
+        },
+        "mix": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "volume": 0.8,
+            "pan": 0.0,
+            "reverb": 0.2
+          }
+        }
+      },
+      "title": "Chords",
+      "type": "object"
+    },
+    "Deviation": {
+      "additionalProperties": false,
+      "description": "A style rule the plan breaks on purpose, with the reason.",
+      "properties": {
+        "rule": {
+          "enum": [
+            "in_key",
+            "cadence",
+            "voice_leading",
+            "melody_leap"
+          ],
+          "title": "Rule",
+          "type": "string"
+        },
+        "section": {
+          "title": "Section",
+          "type": "string"
+        },
+        "chord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "1-based chord position in that section",
+          "title": "Chord"
+        },
+        "part": {
+          "anyOf": [
+            {
+              "enum": [
+                "drums",
+                "bass",
+                "chords",
+                "melody"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Part"
+        },
+        "what": {
+          "minLength": 1,
+          "title": "What",
+          "type": "string"
+        },
+        "why": {
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "section",
+        "what",
+        "why"
+      ],
+      "title": "Deviation",
+      "type": "object"
+    },
+    "Drums": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "description": "A drum pattern name from the genre profile",
+          "title": "Pattern",
+          "type": "string"
+        },
+        "kit": {
+          "default": "standard",
+          "enum": [
+            "standard",
+            "room",
+            "power",
+            "electronic",
+            "tr808",
+            "jazz",
+            "brush"
+          ],
+          "title": "Kit",
+          "type": "string"
+        },
+        "mix": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "volume": 0.8,
+            "pan": 0.0,
+            "reverb": 0.2
+          }
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "title": "Drums",
+      "type": "object"
+    },
+    "Melody": {
+      "additionalProperties": false,
+      "properties": {
+        "motif": {
+          "items": {
+            "$ref": "#/$defs/MotifNote"
+          },
+          "maxItems": 16,
+          "minItems": 2,
+          "title": "Motif",
+          "type": "array"
+        },
+        "develop": {
+          "default": [],
+          "description": "How the motif changes across the song",
+          "items": {
+            "enum": [
+              "repeat",
+              "step_up",
+              "step_down",
+              "vary_rhythm",
+              "invert",
+              "answer",
+              "resolve"
+            ],
+            "type": "string"
+          },
+          "title": "Develop",
+          "type": "array"
+        },
+        "pitch_range": {
+          "default": "mid",
+          "description": "Where the melody sits",
+          "enum": [
+            "low",
+            "mid",
+            "high"
+          ],
+          "title": "Pitch Range",
+          "type": "string"
+        },
+        "instrument": {
+          "default": "vibraphone",
+          "enum": [
+            "grand_piano",
+            "bright_piano",
+            "electric_piano",
+            "electric_piano_2",
+            "music_box",
+            "vibraphone",
+            "marimba",
+            "organ",
+            "nylon_guitar",
+            "clean_guitar",
+            "acoustic_bass",
+            "finger_bass",
+            "pick_bass",
+            "fretless_bass",
+            "synth_bass",
+            "synth_bass_2",
+            "strings",
+            "slow_strings",
+            "synth_strings",
+            "choir",
+            "trumpet",
+            "alto_sax",
+            "flute",
+            "pan_flute",
+            "square_lead",
+            "saw_lead",
+            "new_age_pad",
+            "warm_pad",
+            "poly_pad",
+            "kalimba"
+          ],
+          "title": "Instrument",
+          "type": "string"
+        },
+        "mix": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "volume": 0.8,
+            "pan": 0.0,
+            "reverb": 0.2
+          }
+        }
+      },
+      "required": [
+        "motif"
+      ],
+      "title": "Melody",
+      "type": "object"
+    },
+    "Mix": {
+      "additionalProperties": false,
+      "properties": {
+        "volume": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        },
+        "pan": {
+          "default": 0.0,
+          "description": "-1 left, 0 centre, 1 right",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Pan",
+          "type": "number"
+        },
+        "reverb": {
+          "default": 0.2,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Reverb",
+          "type": "number"
+        }
+      },
+      "title": "Mix",
+      "type": "object"
+    },
+    "MotifNote": {
+      "additionalProperties": false,
+      "properties": {
+        "degree": {
+          "anyOf": [
+            {
+              "maximum": 7,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Scale degree 1-7, or null for a rest",
+          "title": "Degree"
+        },
+        "octave": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Octave",
+          "type": "integer"
+        },
+        "accidental": {
+          "default": 0,
+          "description": "-1 flat, 1 sharp (a chromatic note)",
+          "enum": [
+            -1,
+            0,
+            1
+          ],
+          "title": "Accidental",
+          "type": "integer"
+        },
+        "beats": {
+          "exclusiveMinimum": 0,
+          "maximum": 4,
+          "multipleOf": 0.25,
+          "title": "Beats",
+          "type": "number"
+        }
+      },
+      "required": [
+        "degree",
+        "beats"
+      ],
+      "title": "MotifNote",
+      "type": "object"
+    },
+    "Parts": {
+      "additionalProperties": false,
+      "properties": {
+        "drums": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Drums"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bass": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Bass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chords": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Chords"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "melody": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Melody"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Parts",
+      "type": "object"
+    },
+    "PatchOp": {
+      "additionalProperties": false,
+      "description": "One JSON Patch (RFC 6902) operation on the plan.",
+      "properties": {
+        "op": {
+          "enum": [
+            "add",
+            "remove",
+            "replace"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "path": {
+          "pattern": "^/",
+          "title": "Path",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "op",
+        "path"
+      ],
+      "title": "PatchOp",
+      "type": "object"
+    },
+    "ProducerNote": {
+      "additionalProperties": false,
+      "description": "A suggestion, with a ready-made patch that applies it.",
+      "properties": {
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "patch": {
+          "items": {
+            "$ref": "#/$defs/PatchOp"
+          },
+          "minItems": 1,
+          "title": "Patch",
+          "type": "array"
+        }
+      },
+      "required": [
+        "message",
+        "patch"
+      ],
+      "title": "ProducerNote",
+      "type": "object"
+    },
+    "Request": {
+      "additionalProperties": false,
+      "description": "What the person asked for, as the planner understood it. Empty means not specified.",
+      "properties": {
+        "text": {
+          "description": "The request, word for word",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "genre": {
+          "anyOf": [
+            {
+              "enum": [
+                "lofi",
+                "pop",
+                "house"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Genre"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "pattern": "^[A-G][#b]?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "major",
+                "minor"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "bpm": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 40,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bpm"
+        },
+        "length_bars": {
+          "anyOf": [
+            {
+              "maximum": 256,
+              "minimum": 4,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Length Bars"
+        },
+        "mood": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Mood",
+          "type": "array"
+        },
+        "waived_rules": {
+          "default": [],
+          "description": "Style rules the request explicitly asks to break",
+          "items": {
+            "enum": [
+              "in_key",
+              "cadence",
+              "voice_leading",
+              "melody_leap"
+            ],
+            "type": "string"
+          },
+          "title": "Waived Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Request",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 24,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "bars": {
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Bars",
+          "type": "integer"
+        },
+        "energy": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Energy",
+          "type": "number"
+        },
+        "chords": {
+          "description": "Fills the section exactly, or repeats a whole number of times",
+          "items": {
+            "$ref": "#/$defs/Chord"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Chords",
+          "type": "array"
+        },
+        "mute": {
+          "default": [],
+          "description": "Parts that sit out in this section",
+          "items": {
+            "enum": [
+              "drums",
+              "bass",
+              "chords",
+              "melody"
+            ],
+            "type": "string"
+          },
+          "title": "Mute",
+          "type": "array"
+        },
+        "overrides": {
+          "$ref": "#/$defs/SectionOverrides",
+          "default": {
+            "drum_pattern": null,
+            "melody_octave": 0
+          }
+        }
+      },
+      "required": [
+        "name",
+        "bars",
+        "chords"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "SectionOverrides": {
+      "additionalProperties": false,
+      "properties": {
+        "drum_pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Use a different drum pattern here",
+          "title": "Drum Pattern"
+        },
+        "melody_octave": {
+          "default": 0,
+          "description": "Move the melody up or down here",
+          "maximum": 1,
+          "minimum": -1,
+          "title": "Melody Octave",
+          "type": "integer"
+        }
+      },
+      "title": "SectionOverrides",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "title": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "request": {
+      "$ref": "#/$defs/Request"
+    },
+    "genre": {
+      "enum": [
+        "lofi",
+        "pop",
+        "house"
+      ],
+      "title": "Genre",
+      "type": "string"
+    },
+    "key": {
+      "description": "The tonic, e.g. D, F#, Bb",
+      "pattern": "^[A-G][#b]?$",
+      "title": "Key",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "major",
+        "minor"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "bpm": {
+      "maximum": 200,
+      "minimum": 40,
+      "title": "Bpm",
+      "type": "integer"
+    },
+    "time_sig": {
+      "const": "4/4",
+      "default": "4/4",
+      "title": "Time Sig",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/Section"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Sections",
+      "type": "array"
+    },
+    "form": {
+      "description": "Section names in the order they play",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Form",
+      "type": "array"
+    },
+    "parts": {
+      "$ref": "#/$defs/Parts"
+    },
+    "deviations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Deviation"
+      },
+      "title": "Deviations",
+      "type": "array"
+    },
+    "producer_notes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ProducerNote"
+      },
+      "title": "Producer Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "title",
+    "request",
+    "genre",
+    "key",
+    "mode",
+    "bpm",
+    "sections",
+    "form",
+    "parts"
+  ],
+  "title": "SongPlan",
+  "type": "object"
+}

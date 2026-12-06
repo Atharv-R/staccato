@@ -1,0 +1,67 @@
+{
+  "title": "After Hours",
+  "request": {
+    "text": "deep house groove in A minor, late night, hypnotic",
+    "genre": "house",
+    "key": "A",
+    "mode": "minor",
+    "mood": ["late night", "hypnotic", "deep"]
+  },
+  "genre": "house",
+  "key": "A",
+  "mode": "minor",
+  "bpm": 122,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {"rn": "i7", "beats": 8},
+        {"rn": "iv7", "beats": 8}
+      ],
+      "mute": ["chords"],
+      "overrides": {"drum_pattern": "minimal"}
+    },
+    {
+      "name": "groove",
+      "bars": 16,
+      "energy": 0.8,
+      "chords": [
+        {"rn": "i9", "beats": 8},
+        {"rn": "iv9", "beats": 8}
+      ]
+    },
+    {
+      "name": "breakdown",
+      "bars": 8,
+      "energy": 0.35,
+      "chords": [
+        {"rn": "VImaj7", "beats": 8},
+        {"rn": "VII", "beats": 8}
+      ],
+      "mute": ["drums"]
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.45,
+      "chords": [
+        {"rn": "i7", "beats": 8},
+        {"rn": "iv7", "beats": 8}
+      ],
+      "overrides": {"drum_pattern": "minimal"}
+    }
+  ],
+  "form": ["intro", "groove", "breakdown", "groove", "outro"],
+  "parts": {
+    "drums": {"pattern": "four_floor", "kit": "electronic", "mix": {"volume": 0.85, "pan": 0, "reverb": 0.1}},
+    "bass": {"pattern": "octave_pump", "instrument": "synth_bass"},
+    "chords": {
+      "voicing": "extended",
+      "rhythm": "stabs_offbeat",
+      "instrument": "organ",
+      "mix": {"volume": 0.65, "pan": 0, "reverb": 0.4}
+    }
+  }
+}

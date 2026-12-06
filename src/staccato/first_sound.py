@@ -1,4 +1,4 @@
-"""Weekend 1: write a 4-bar lo-fi loop in D minor and render it so you can hear it.
+"""Test loop: write a 4-bar lo-fi loop in D minor and render it so you can hear it.
 
 Chords i-VI-III-VII (Dm, Bb, F, C), one bar each, at 80 BPM, with a bass line
 and a swung beat. Everything is hard-coded on purpose: later the song plan

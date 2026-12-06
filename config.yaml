@@ -1,6 +1,6 @@
 # Staccato settings. Everything you might tune lives here, not in code.
 
-model: ollama/qwen3:8b # placeholder: the default model is chosen in Weekend 6
+model: ollama/qwen3:8b # placeholder: the default model is chosen when the LLM planner is built
 temperature: 0.7
 max_retries: 3 # theory-check retries per song
 seed: 7 # same seed + same plan = same notes

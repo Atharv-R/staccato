@@ -1,0 +1,114 @@
+# Writing a song plan by hand
+
+A song plan is a JSON file that describes a song: its key, tempo, sections, chords,
+grooves and melody idea. The LLM planner writes these automatically; writing a few by
+hand is the best way to learn the format and to give the tests realistic examples.
+
+The full definition is in `src/staccato/schema/models.py`. Genre facts (tempo ranges,
+drum patterns, bass patterns) are in `src/staccato/genres/*.yaml`.
+
+## The workflow
+
+1. Copy the existing example closest to your idea from `examples/plans/good/`.
+2. Edit it.
+3. Check it: `uv run staccato validate examples/plans/good/your_file.json`. This checks
+   the plan's shape, then that its drum patterns, bass pattern and chord rhythm exist in
+   its genre profile. A tempo outside the genre's range is a warning, not an error.
+4. Fix anything it reports, then run `uv run pytest`. New files in `good/` are tested
+   automatically.
+
+## The fields, top to bottom
+
+| Field | What it is | Example |
+|---|---|---|
+| `title` | A name for the song | `"Rainy Window"` |
+| `request` | What was asked for. `text` is the request word for word; fill other fields only if the request says them | `{"text": "lo-fi beat in D minor, 80 BPM", "key": "D", "mode": "minor", "bpm": 80}` |
+| `genre` | `lofi`, `pop` or `house` | `"lofi"` |
+| `key`, `mode` | The home note and `major` or `minor` | `"D"`, `"minor"` |
+| `bpm` | Tempo; stay inside the genre's `bpm_range` | `80` |
+| `sections` | Each section written once (see below) | |
+| `form` | The order sections play in; names can repeat | `["intro", "a", "a", "outro"]` |
+| `parts` | `drums`, `bass`, `chords`, `melody`; leave one out to drop it | |
+| `deviations` | Rules you break on purpose, with the reason | |
+| `producer_notes` | Suggestions, each with a patch (leave empty in hand-written plans) | `[]` |
+
+### Sections
+
+```json
+{"name": "chorus", "bars": 8, "energy": 0.9,
+ "chords": [{"rn": "I", "beats": 4}, {"rn": "V", "beats": 4},
+            {"rn": "vi", "beats": 4}, {"rn": "IV", "beats": 4}],
+ "mute": [],
+ "overrides": {"drum_pattern": "four_floor", "melody_octave": 1}}
+```
+
+- `name`: lowercase letters, digits and underscores.
+- `bars`: one bar is 4 beats.
+- `chords`: Roman numerals with a length in beats. The chords must fill the section
+  exactly, or repeat a whole number of times. Above, 16 beats of chords in an 8-bar
+  (32-beat) section play twice.
+- `mute`: parts that sit out in this section, for example `["drums"]` in a breakdown.
+- `overrides`: a different drum pattern, or the melody an octave up (`1`) or down (`-1`).
+
+### Roman numerals
+
+Uppercase is a major chord, lowercase is minor. Add `7`, `maj7`, `9` and so on for
+richer chords; `o` is diminished, `ø` half-diminished, and a `b` or `#` in front moves
+the chord's root down or up a semitone.
+
+| Degree | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Major key | I | ii | iii | IV | V | vi | viio |
+| Minor key | i | iio | III | iv | v | VI | VII |
+
+These chords use only notes in the key. Common borrowed chords, which go outside it and
+must be declared in `deviations`: `V` or `V7` in a minor key (the raised 7th that pulls
+home), `bVII` or `iv` in a major key.
+
+### Melody motif
+
+A short idea in scale degrees, which the realizer repeats and varies across the song:
+
+```json
+"motif": [{"degree": 5, "beats": 1}, {"degree": 4, "beats": 0.5},
+          {"degree": 3, "beats": 0.5}, {"degree": 1, "beats": 2}]
+```
+
+`degree` 1 to 7 is a note of the scale (`null` is a rest). `octave` (`-1`, `0`, `1`) and
+`accidental` (`-1` flat, `1` sharp) are optional. `develop` lists how the motif changes:
+`repeat`, `step_up`, `step_down`, `vary_rhythm`, `invert`, `answer`, `resolve`.
+
+### Instruments and mix
+
+Instruments come from a fixed menu in `src/staccato/schema/instruments.py`, such as
+`electric_piano`, `vibraphone`, `synth_bass`, `warm_pad`. Every part can also have a mix:
+
+```json
+"mix": {"volume": 0.8, "pan": -0.2, "reverb": 0.4}
+```
+
+`volume` and `reverb` go from 0 to 1; `pan` goes from -1 (left) to 1 (right).
+
+### Deviations
+
+If the plan breaks a style rule on purpose, say where and why:
+
+```json
+{"rule": "in_key", "section": "a", "chord": 4,
+ "what": "V7 (A7) uses C#, which is not in D natural minor",
+ "why": "the leading tone pulls back to i"}
+```
+
+`chord` counts from 1. An undeclared break is treated as a mistake.
+
+## Three plans to write
+
+Write one for each genre and save them in `examples/plans/good/` using the naming
+pattern `genre_key_mode_title.json`:
+
+1. **Lo-fi:** "lo-fi in F major, 72 BPM, cozy and sleepy"
+2. **Pop:** "pop song in G major, 110 BPM, summer road trip"
+3. **House:** "dark, driving house track in D minor, 126 BPM"
+
+Fill in `request` from each sentence. Try at least one deviation and one section that
+mutes a part.

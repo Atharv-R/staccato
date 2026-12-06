@@ -1,0 +1,82 @@
+{
+  "title": "Not Sorry",
+  "request": {
+    "text": "moody pop song, heartbroken but defiant, around 100 BPM",
+    "genre": "pop",
+    "bpm": 100,
+    "mood": ["heartbroken", "defiant"]
+  },
+  "genre": "pop",
+  "key": "E",
+  "mode": "minor",
+  "bpm": 100,
+  "sections": [
+    {
+      "name": "verse",
+      "bars": 8,
+      "energy": 0.45,
+      "chords": [
+        {"rn": "i", "beats": 4},
+        {"rn": "VI", "beats": 4},
+        {"rn": "III", "beats": 4},
+        {"rn": "VII", "beats": 4}
+      ],
+      "overrides": {"drum_pattern": "half_time", "melody_octave": -1}
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.85,
+      "chords": [
+        {"rn": "VI", "beats": 4},
+        {"rn": "VII", "beats": 4},
+        {"rn": "III", "beats": 4},
+        {"rn": "V", "beats": 4}
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.5,
+      "chords": [
+        {"rn": "VI", "beats": 4},
+        {"rn": "VII", "beats": 4},
+        {"rn": "i", "beats": 8}
+      ],
+      "mute": ["drums"]
+    }
+  ],
+  "form": ["verse", "chorus", "verse", "chorus", "outro"],
+  "parts": {
+    "drums": {"pattern": "backbeat", "kit": "power"},
+    "bass": {"pattern": "root_eighths", "instrument": "pick_bass"},
+    "chords": {
+      "voicing": "triads",
+      "rhythm": "stabs_offbeat",
+      "instrument": "clean_guitar",
+      "mix": {"volume": 0.7, "pan": -0.3, "reverb": 0.3}
+    },
+    "melody": {
+      "motif": [
+        {"degree": 5, "beats": 0.5},
+        {"degree": 5, "beats": 0.5},
+        {"degree": 4, "beats": 0.5},
+        {"degree": 3, "beats": 1.5},
+        {"degree": 1, "beats": 1}
+      ],
+      "develop": ["repeat", "step_up", "answer", "resolve"],
+      "pitch_range": "mid",
+      "instrument": "saw_lead",
+      "mix": {"volume": 0.8, "pan": 0.1, "reverb": 0.25}
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 4,
+      "what": "V (B major) uses D#, which is not in E natural minor",
+      "why": "a major V at the end of the chorus pushes hard back into the next section"
+    }
+  ]
+}

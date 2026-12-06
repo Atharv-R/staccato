@@ -1,0 +1,42 @@
+# Pop. Grids: 16 steps per bar (sixteenth notes).
+#   step:  1 . . . 2 . . . 3 . . . 4 . . .
+#   x = hit, X = accented hit, . = rest
+
+name: pop
+description: Verse-chorus songs with strong hooks and clear cadences.
+bpm_range: [85, 130]
+swing: 0.0
+ending: cadence # pop songs resolve home at the end
+
+typical_sections: [intro, verse, prechorus, chorus, bridge, outro]
+typical_progressions:
+  - [I, V, vi, IV]
+  - [vi, IV, I, V]
+  - [I, vi, IV, V]
+  - [i, VI, III, VII]
+
+drum_patterns:
+  backbeat: # the standard pop beat
+    steps:
+      kick:       "X.....x.x......."
+      snare:      "....X.......X..."
+      closed_hat: "x.x.x.x.x.x.x.x."
+  four_floor: # kick on every beat, for dance-pop choruses
+    steps:
+      kick:       "X...x...X...x..."
+      clap:       "....X.......X..."
+      closed_hat: "x.x.x.x.x.x.x.x."
+  half_time: # feels half as fast: for verses and bridges
+    steps:
+      kick:       "X..........x...."
+      snare:      "........X......."
+      closed_hat: "x.x.x.x.x.x.x.x."
+
+bass_patterns: [root_eighths, root_whole, root_fifth]
+chord_rhythms: [sustain, pulse_quarters, stabs_offbeat]
+
+defaults:
+  drum_kit: standard
+  chords: grand_piano
+  bass: pick_bass
+  melody: square_lead

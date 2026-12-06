@@ -1,0 +1,95 @@
+{
+  "title": "Bright Lights",
+  "request": {
+    "text": "upbeat pop song in C major",
+    "genre": "pop",
+    "key": "C",
+    "mode": "major",
+    "mood": ["upbeat", "happy"]
+  },
+  "genre": "pop",
+  "key": "C",
+  "mode": "major",
+  "bpm": 118,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.4,
+      "chords": [
+        {"rn": "I", "beats": 8},
+        {"rn": "V", "beats": 8}
+      ],
+      "mute": ["melody"]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "energy": 0.5,
+      "chords": [
+        {"rn": "vi", "beats": 4},
+        {"rn": "IV", "beats": 4},
+        {"rn": "I", "beats": 4},
+        {"rn": "V", "beats": 4}
+      ],
+      "overrides": {"drum_pattern": "half_time"}
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {"rn": "I", "beats": 4},
+        {"rn": "V", "beats": 4},
+        {"rn": "vi", "beats": 4},
+        {"rn": "IV", "beats": 4}
+      ],
+      "overrides": {"drum_pattern": "four_floor", "melody_octave": 1}
+    },
+    {
+      "name": "bridge",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {"rn": "ii", "beats": 4},
+        {"rn": "IV", "beats": 4},
+        {"rn": "vi", "beats": 4},
+        {"rn": "V", "beats": 4}
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.5,
+      "chords": [
+        {"rn": "IV", "beats": 4},
+        {"rn": "V", "beats": 4},
+        {"rn": "I", "beats": 8}
+      ]
+    }
+  ],
+  "form": ["intro", "verse", "chorus", "verse", "chorus", "bridge", "chorus", "outro"],
+  "parts": {
+    "drums": {"pattern": "backbeat", "kit": "standard"},
+    "bass": {"pattern": "root_eighths", "instrument": "pick_bass"},
+    "chords": {
+      "voicing": "triads",
+      "rhythm": "pulse_quarters",
+      "instrument": "grand_piano",
+      "mix": {"volume": 0.7, "pan": -0.15, "reverb": 0.25}
+    },
+    "melody": {
+      "motif": [
+        {"degree": 3, "beats": 1},
+        {"degree": 2, "beats": 0.5},
+        {"degree": 1, "beats": 0.5},
+        {"degree": 2, "beats": 1},
+        {"degree": 5, "beats": 1}
+      ],
+      "develop": ["repeat", "vary_rhythm", "step_up", "resolve"],
+      "pitch_range": "mid",
+      "instrument": "square_lead",
+      "mix": {"volume": 0.85, "pan": 0, "reverb": 0.2}
+    }
+  }
+}

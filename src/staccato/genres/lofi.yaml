@@ -1,0 +1,44 @@
+# Lo-fi hip-hop. Tune the feel here: move the x's, change swing, then re-render and listen.
+# Grids: 16 steps per bar, one step = a sixteenth note.
+#   step:  1 . . . 2 . . . 3 . . . 4 . . .
+#   x = hit, X = accented hit, . = rest
+
+name: lofi
+description: Slow, warm, swung hip-hop beats with jazzy seventh chords.
+bpm_range: [65, 95]
+swing: 0.08 # off-beats land this many beats late (0 = straight, 0.12 = heavy)
+ending: either # loops are normal in lo-fi; a cadence is fine too
+
+typical_sections: [intro, a, b, outro]
+typical_progressions:
+  - [i7, VImaj7, IIImaj7, VII]
+  - [ii7, V7, Imaj7, Imaj7]
+  - [IVmaj7, iii7, ii7, Imaj7]
+  - [i7, iv7, VImaj7, V7]
+
+drum_patterns:
+  boom_bap: # kick on 1 and the "and" of 3
+    steps:
+      kick:       "X.........x....."
+      snare:      "....X.......X..."
+      closed_hat: "x.x.x.x.x.x.x.x."
+  boom_bap_straight: # kick on 1 and 3: the plain version
+    steps:
+      kick:       "X.......x......."
+      snare:      "....X.......X..."
+      closed_hat: "x.x.x.x.x.x.x.x."
+  lazy: # sparser, for intros and quiet sections
+    swing: 0.1
+    steps:
+      kick:       "X......x..x....."
+      rim:        "....x.......x..."
+      closed_hat: "x...x...x...x..."
+
+bass_patterns: [root_whole, root_fifth, root_eighths]
+chord_rhythms: [sustain, pulse_quarters]
+
+defaults:
+  drum_kit: room
+  chords: electric_piano
+  bass: finger_bass
+  melody: vibraphone

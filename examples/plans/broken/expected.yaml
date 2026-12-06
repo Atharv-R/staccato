@@ -1,0 +1,53 @@
+# What is wrong with each broken plan, and what should catch it.
+# Each file is a copy of a good plan in ../good with exactly one thing changed.
+#
+# caught_by: schema   -> the plan is malformed; loading it must fail (tested now)
+# caught_by: genre_check -> well-formed, but uses patterns its genre does not define
+#                        (`staccato validate` catches it now)
+# caught_by: verifier -> the plan is well-formed but musically wrong; the theory
+#                        verifiers must flag it with this rule (tested once they exist)
+
+chords_dont_fit.json:
+  based_on: lofi_d_minor_rainy_window.json
+  change: section 'a' lost a chord, so its chords last 12 beats in an 8-bar section
+  caught_by: schema
+  error_contains: "does not fit 8 bars"
+
+form_unknown_section.json:
+  based_on: pop_c_major_bright_lights.json
+  change: the form plays a 'prechorus' that is never defined
+  caught_by: schema
+  error_contains: "form uses sections that are not defined: prechorus"
+
+deviation_wrong_chord.json:
+  based_on: lofi_d_minor_rainy_window.json
+  change: the deviation points at chord 9 of a section with 4 chords
+  caught_by: schema
+  error_contains: "chord 9 of section 'a', which has 4 chords"
+
+out_of_key_undeclared.json:
+  based_on: lofi_a_minor_late_study.json
+  change: section 'b' chord 2 is II (B major, with D#) in A minor, not declared as a deviation
+  caught_by: verifier
+  rule: in_key
+  tier: style
+
+request_not_honoured.json:
+  based_on: lofi_d_minor_rainy_window.json
+  change: the request asks for 80 BPM but the plan uses 95
+  caught_by: verifier
+  rule: request_honoured
+  tier: hard
+
+no_final_cadence.json:
+  based_on: pop_c_major_bright_lights.json
+  change: the pop outro ends on ii instead of resolving home, not declared as a deviation
+  caught_by: verifier
+  rule: cadence
+  tier: style
+
+wrong_genre_patterns.json:
+  based_on: house_a_minor_after_hours.json
+  change: relabelled as lo-fi while keeping house drum, bass and chord patterns
+  caught_by: genre_check
+  error_contains: "'four_floor' is not a lofi drum pattern"

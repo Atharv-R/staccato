@@ -1,0 +1,106 @@
+{
+  "title": "Hopecore",
+  "request": {
+    "text": "running guitar jam riff in E major, that builds up and induces motivation",
+    "key": "E",
+    "mode": "major",
+    "mood": ["motivating", "uplifting", "building"]
+  },
+  "genre": "pop",
+  "key": "E",
+  "mode": "major",
+  "bpm": 125,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.35,
+      "chords": [
+        {"rn": "I", "beats": 8},
+        {"rn": "IV", "beats": 8}
+      ],
+      "mute": ["chords", "bass"],
+      "overrides": {"drum_pattern": "half_time"}
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "energy": 0.55,
+      "chords": [
+        {"rn": "I", "beats": 4},
+        {"rn": "V", "beats": 4},
+        {"rn": "vi", "beats": 4},
+        {"rn": "IV", "beats": 4}
+      ]
+    },
+    {
+      "name": "build",
+      "bars": 4,
+      "energy": 0.75,
+      "chords": [
+        {"rn": "ii", "beats": 4},
+        {"rn": "iii", "beats": 4},
+        {"rn": "IV", "beats": 4},
+        {"rn": "V", "beats": 4}
+      ]
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.95,
+      "chords": [
+        {"rn": "IV7", "beats": 4},
+        {"rn": "V", "beats": 4},
+        {"rn": "vi", "beats": 4},
+        {"rn": "iii", "beats": 4}
+      ],
+      "overrides": {"drum_pattern": "four_floor", "melody_octave": 1}
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.6,
+      "chords": [
+        {"rn": "IV", "beats": 4},
+        {"rn": "V", "beats": 4},
+        {"rn": "I", "beats": 8}
+      ]
+    }
+  ],
+  "form": ["intro", "verse", "build", "chorus", "verse", "build", "chorus", "chorus", "outro"],
+  "parts": {
+    "drums": {"pattern": "backbeat", "kit": "power"},
+    "bass": {"pattern": "root_eighths", "instrument": "pick_bass"},
+    "chords": {
+      "voicing": "triads",
+      "rhythm": "pulse_quarters",
+      "instrument": "clean_guitar",
+      "mix": {"volume": 0.7, "pan": -0.3, "reverb": 0.25}
+    },
+    "melody": {
+      "motif": [
+        {"degree": 1, "beats": 0.5},
+        {"degree": 3, "beats": 0.5},
+        {"degree": 5, "beats": 0.5},
+        {"degree": 6, "beats": 0.5},
+        {"degree": 5, "beats": 0.5},
+        {"degree": 3, "beats": 0.5},
+        {"degree": 2, "beats": 0.5},
+        {"degree": 3, "beats": 0.5}
+      ],
+      "develop": ["repeat", "step_up", "vary_rhythm", "resolve"],
+      "pitch_range": "mid",
+      "instrument": "clean_guitar",
+      "mix": {"volume": 0.85, "pan": 0.3, "reverb": 0.2}
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 1,
+      "what": "IV7 (A7) uses G natural, which is not in E major",
+      "why": "a bluesy, guitar-jam colour at the start of the chorus"
+    }
+  ]
+}

@@ -4,34 +4,47 @@ An AI producer agent that turns a plain-English request ("lo-fi beat in D minor,
 sad but hopeful") into a music-theory-checked, multi-track MIDI song, built through a
 DAW-neutral MCP session server.
 
-Status: Weekend 1, Foundation block.
+Status: Foundation and contract blocks done. Next: the music engine (theory core and
+realizer).
 
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv sync                       # install dependencies into .venv
-uv run staccato first-sound   # write out/first_sound.mid and out/first_sound.wav
-uv run pytest                 # run the tests
-uv run ruff check             # lint
+uv sync                                    # install dependencies into .venv
+uv run staccato first-sound                # write out/first_sound.mid and .wav
+uv run staccato validate examples/plans/good/*.json   # check song plans
+uv run staccato schema                     # regenerate schema/song_plan.schema.json
+uv run pytest                              # run the tests
+uv run ruff check                          # lint
 ```
 
 For realistic playback, install FluidSynth, download a General MIDI SoundFont (.sf2),
 and set `soundfont:` in `config.yaml` to its path. Without one, Staccato uses a basic
 built-in synth (sine tones, no drums). You can also open any `.mid` in GarageBand.
 
+## The song plan
+
+Every part of Staccato works from one document, the song plan: key, tempo, sections,
+chords as Roman numerals, a groove and instrument for each part, a melody idea in scale
+degrees, and any rules broken on purpose. See `docs/writing-a-plan.md`.
+
 ## Layout
 
 ```
-config.yaml        all settings: model, retries, backend, paths, prices
+config.yaml              all settings: model, retries, backend, paths, prices
+schema/                  generated JSON Schema for song plans
+examples/plans/good/     hand-written valid plans, 3 genres
+examples/plans/broken/   plans with one known mistake each, and what should catch it
+docs/                    guides
 src/staccato/
-  config.py        loads config.yaml into a typed Settings object
-  log.py           run log: one JSON line per run in runs/runs.jsonl
-  first_sound.py   Weekend 1 test loop: 4 bars in D minor
-  cli.py           the `staccato` command
-tests/             pytest tests
+  config.py              loads config.yaml into a typed Settings object
+  log.py                 run log: one JSON line per run in runs/runs.jsonl
+  schema/                the song plan models and the instrument menu
+  genres/                genre profiles (YAML): tempo, progressions, drum grids
+  first_sound.py         test loop: 4 bars in D minor
+  cli.py                 the `staccato` command
+tests/                   pytest tests
+V2.md                    ideas parked for later
 ```
-
-Later blocks add `schema/`, `theory/`, `realize/`, `session/` and `agent/` under
-`src/staccato/`, plus `web/`, `eval/`, `bench/` and `docs/` at the top level.

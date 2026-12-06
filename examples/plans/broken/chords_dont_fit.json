@@ -1,0 +1,163 @@
+{
+  "title": "Rainy Window",
+  "request": {
+    "text": "lo-fi beat in D minor, 80 BPM, sad but hopeful",
+    "genre": "lofi",
+    "key": "D",
+    "mode": "minor",
+    "bpm": 80,
+    "mood": [
+      "sad",
+      "hopeful"
+    ]
+  },
+  "genre": "lofi",
+  "key": "D",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4
+        },
+        {
+          "rn": "VImaj7",
+          "beats": 4
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4
+        },
+        {
+          "rn": "VII",
+          "beats": 4
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4
+        },
+        {
+          "rn": "VImaj7",
+          "beats": 4
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "iv7",
+          "beats": 4
+        },
+        {
+          "rn": "VImaj7",
+          "beats": 4
+        },
+        {
+          "rn": "i7",
+          "beats": 8
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "a",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "room",
+      "mix": {
+        "volume": 0.7,
+        "pan": 0,
+        "reverb": 0.15
+      }
+    },
+    "bass": {
+      "pattern": "root_fifth",
+      "instrument": "finger_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "rhythm": "sustain",
+      "instrument": "electric_piano",
+      "mix": {
+        "volume": 0.75,
+        "pan": -0.2,
+        "reverb": 0.4
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1
+        },
+        {
+          "degree": 4,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 1,
+          "beats": 2
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "vary_rhythm",
+        "resolve"
+      ],
+      "pitch_range": "mid",
+      "instrument": "vibraphone",
+      "mix": {
+        "volume": 0.8,
+        "pan": 0.2,
+        "reverb": 0.35
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "a",
+      "chord": 4,
+      "what": "V7 (A7) uses C#, which is not in D natural minor",
+      "why": "the leading tone pulls back to i, giving the hopeful lift the request asked for"
+    }
+  ]
+}

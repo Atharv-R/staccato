@@ -1,0 +1,56 @@
+{
+  "title": "Sunday Coffee",
+  "request": {
+    "text": "sunny Sunday morning lo-fi, mellow, no melody, just chords and groove",
+    "genre": "lofi",
+    "mood": ["sunny", "mellow"]
+  },
+  "genre": "lofi",
+  "key": "Eb",
+  "mode": "major",
+  "bpm": 85,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {"rn": "IVmaj7", "beats": 8},
+        {"rn": "Imaj7", "beats": 8}
+      ],
+      "overrides": {"drum_pattern": "lazy"}
+    },
+    {
+      "name": "a",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {"rn": "IVmaj7", "beats": 4},
+        {"rn": "iii7", "beats": 4},
+        {"rn": "ii7", "beats": 4},
+        {"rn": "Imaj7", "beats": 4}
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.35,
+      "chords": [
+        {"rn": "ii7", "beats": 4},
+        {"rn": "V7", "beats": 4},
+        {"rn": "Imaj7", "beats": 8}
+      ]
+    }
+  ],
+  "form": ["intro", "a", "a", "outro"],
+  "parts": {
+    "drums": {"pattern": "boom_bap_straight", "kit": "room"},
+    "bass": {"pattern": "root_fifth", "instrument": "finger_bass"},
+    "chords": {
+      "voicing": "sevenths",
+      "rhythm": "pulse_quarters",
+      "instrument": "electric_piano",
+      "mix": {"volume": 0.8, "pan": 0, "reverb": 0.35}
+    }
+  }
+}

@@ -1,0 +1,42 @@
+# House. Grids: 16 steps per bar (sixteenth notes).
+#   step:  1 . . . 2 . . . 3 . . . 4 . . .
+#   x = hit, X = accented hit, . = rest
+
+name: house
+description: Four-on-the-floor dance music built on loops and long builds.
+bpm_range: [118, 128]
+swing: 0.0
+ending: turnaround # house loops: the last chord leads back to the first
+
+typical_sections: [intro, build, drop, breakdown, outro]
+typical_progressions:
+  - [i7, iv7]
+  - [i9, iv9]
+  - [I, V, vi, IV]
+  - [vi, IV, I, V]
+
+drum_patterns:
+  four_floor: # kick every beat, clap on 2 and 4, off-beat hats
+    steps:
+      kick:       "X...X...X...X..."
+      clap:       "....X.......X..."
+      closed_hat: "..x...x...x...x."
+  four_floor_open: # the same with open hats: bigger, for drops
+    steps:
+      kick:       "X...X...X...X..."
+      clap:       "....X.......X..."
+      open_hat:   "..x...x...x...x."
+      shaker:     "x.x.x.x.x.x.x.x."
+  minimal: # kick and hats only: for intros and builds
+    steps:
+      kick:       "X...X...X...X..."
+      closed_hat: "..x...x...x...x."
+
+bass_patterns: [octave_pump, root_offbeat, root_eighths]
+chord_rhythms: [stabs_offbeat, sustain]
+
+defaults:
+  drum_kit: electronic
+  chords: organ
+  bass: synth_bass
+  melody: bright_piano
