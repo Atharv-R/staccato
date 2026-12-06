@@ -23,6 +23,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "music21>=10.5.2",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
