@@ -173,7 +173,8 @@
             "in_key",
             "cadence",
             "voice_leading",
-            "melody_leap"
+            "melody_leap",
+            "melody_harmony"
           ],
           "title": "Rule",
           "type": "string"
@@ -649,7 +650,8 @@
               "in_key",
               "cadence",
               "voice_leading",
-              "melody_leap"
+              "melody_leap",
+              "melody_harmony"
             ],
             "type": "string"
           },

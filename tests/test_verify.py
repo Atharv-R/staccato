@@ -8,8 +8,8 @@ from staccato.realize import realize
 from staccato.schema import SongPlan, load_plan
 from staccato.schema.patch import apply_patch
 from staccato.verify import RULES, verify
-from staccato.verify.notes import biggest_jump, chord_runs, voice_leading
-from staccato.verify.style import in_key_alternative
+from staccato.verify.notes import biggest_jump, chord_runs, melody_harmony, voice_leading
+from staccato.verify.style import in_key_alternative, leap_too_far
 
 EXAMPLES = Path(__file__).parent.parent / "examples" / "plans"
 GOOD = sorted((EXAMPLES / "good").glob("*.json"))
@@ -320,3 +320,94 @@ def test_runs_break_where_the_chords_stop():
 def test_note_rules_are_skipped_when_the_plan_cannot_be_played():
     report = verify(load_plan(EXAMPLES / "broken" / "wrong_genre_patterns.json"))
     assert report.rules_broken() == {"genre_fit"}  # and no crash trying to realize it
+
+
+# --- melody_leap (style, reads the motif) --------------------------------------------------
+
+
+def _motif(*notes):
+    """Replace the Bright Lights motif: each note is (degree, octave)."""
+
+    def change(d):
+        d["parts"]["melody"]["motif"] = [
+            {"degree": deg, "octave": octv, "beats": 1} for deg, octv in notes
+        ]
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "semitones, too_far",
+    [(5, False), (7, False), (9, False), (10, True), (11, True), (12, False), (14, True)],
+)
+def test_which_leaps_are_too_far(semitones, too_far):
+    assert leap_too_far(semitones) == too_far  # sevenths and beyond an octave
+
+
+def test_octave_leap_is_fine():
+    assert verify(_plan(POP, _motif((1, 0), (1, 1), (5, 0)))).passed  # C4 C5 G4
+
+
+def test_seventh_is_caught_with_an_octave_fix():
+    [issue] = verify(_plan(POP, _motif((1, 0), (7, 0), (5, 0)))).errors  # C4 up to B4
+    assert issue.rule == "melody_leap" and "11 semitones from C4 to B4" in issue.message
+    assert issue.fix.patch[0].path == "/parts/melody/motif/1/octave"
+    assert issue.fix.patch[0].value == -1  # B3: a half step below C4
+
+
+def test_leap_back_to_the_start_counts():
+    # C4 E4 G4 B4, then the motif repeats: B4 down to C4 is a seventh.
+    [issue] = verify(_plan(POP, _motif((1, 0), (3, 0), (5, 0), (7, 0)))).errors
+    assert "from B4 to C4 (as the motif repeats)" in issue.message
+    assert issue.fix.patch[0].path == "/parts/melody/motif/3/octave"  # move the B down
+    assert issue.fix.patch[0].value == -1
+
+
+def test_melody_leap_declared_in_any_section_is_accepted():
+    def declared(d):
+        _motif((1, 0), (7, 0), (5, 0))(d)
+        d["deviations"] = [
+            {"rule": "melody_leap", "section": "chorus", "part": "melody",
+             "what": "leaps a seventh", "why": "a yearning reach"}
+        ]  # fmt: skip
+
+    assert verify(_plan(POP, declared)).passed
+
+
+# --- melody_harmony (style, reads the notes) -------------------------------------------------
+
+
+def _first_strong(session, clip=0):
+    from staccato.realize.harmony import is_strong
+
+    return next(n for n in session.track("melody").clips[clip].notes if is_strong(n))
+
+
+def test_realized_melodies_never_clash():
+    for path in GOOD:
+        plan = load_plan(path)
+        assert not melody_harmony(plan, realize(plan)), path.name
+
+
+def test_an_edited_clashing_note_is_caught():
+    plan = _plan(POP)  # verse starts on vi (A-C-E) under the melody's E4
+    session = realize(plan)
+    note = _first_strong(session)
+    note.pitch = 65  # F4: a half step above E
+    [issue] = verify(plan, session).errors
+    assert (issue.rule, issue.section, issue.chord, issue.part) == (
+        "melody_harmony", "verse", 1, "melody"
+    )  # fmt: skip
+    assert "holds F4 over vi (A-C-E)" in issue.message and "E4" in issue.message
+
+
+def test_a_clash_the_plan_declares_is_kept_and_accepted():
+    def declared(d):
+        d["deviations"] = [
+            {"rule": "melody_harmony", "section": "a", "chord": 4, "part": "melody",
+             "what": "D held over A7", "why": "an unresolved ache"}
+        ]  # fmt: skip
+
+    report = verify(_plan(RAINY, declared))  # the realizer keeps D, the verifier accepts it
+    assert {i.rule for i in report.accepted} == {"melody_harmony"}
+    assert report.rules_broken() == {"in_key"}  # V7 is no longer declared for in_key

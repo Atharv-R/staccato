@@ -222,6 +222,16 @@ def spell_chord(rn: str, tonic: str, mode: Mode) -> list[str]:
     return names
 
 
+def avoid_note(pc: int, chord_pcs) -> bool:
+    """A note a half step above one of the chord's notes, and not itself in the chord.
+
+    Held against the chord it rubs (F over C-E-G, D over A-C#-E-G). A half step below
+    a chord note is usually a colour instead (B over A minor is its ninth).
+    """
+    pcs = {p % 12 for p in chord_pcs}
+    return pc % 12 not in pcs and (pc - 1) % 12 in pcs
+
+
 def outside_key(pitch_classes, tonic: str, mode: Mode) -> list[int]:
     """The pitch classes not in the key's scale, in the order given."""
     scale = set(scale_pitch_classes(tonic, mode))

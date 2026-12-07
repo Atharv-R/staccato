@@ -14,6 +14,10 @@ and each statement is changed by the next `develop` step:
 So `["repeat", "step_up", "repeat", "resolve"]` gives a four-statement phrase that
 lands home. Every section starts the phrase again, and its last statement resolves
 when `resolve` is in the list. Working in scale steps keeps every change in key.
+
+Then the melody is fitted to the chords: a strong note (on the bar, or held on a beat)
+that sits a half step above a chord note clashes, so it moves down onto that chord
+note. F over C major becomes E. A clash the plan declares on purpose is kept.
 """
 
 import math
@@ -21,8 +25,9 @@ import random
 from dataclasses import dataclass, replace
 
 from staccato.realize.drums import swing_offset
+from staccato.realize.harmony import HarmonySpan, is_strong, span_at
 from staccato.session.model import Note
-from staccato.theory import degree_midi
+from staccato.theory import avoid_note, degree_midi
 
 # Where the melody's average note should sit for each pitch_range.
 MID = 67  # G4: a "mid" melody averages within half an octave of it
@@ -145,6 +150,7 @@ def melody_notes(
     energy: float,
     rng: random.Random,
     octave_shift: int = 0,
+    harmony: list[HarmonySpan] | None = None,
 ) -> list[Note]:
     steps = motif_steps(motif)
     base = base_octave(steps, key, mode, pitch_range) + octave_shift
@@ -179,6 +185,7 @@ def melody_notes(
                     velocity=max(1, min(127, velocity)),
                 )
             )
+    notes = fit_to_chords(notes, harmony or [])
     # A low range plus an octave-down override (or high plus up) could leave the
     # playable range: fold the section back by octaves.
     while notes and max(n.pitch for n in notes) > HIGHEST:
@@ -186,3 +193,20 @@ def melody_notes(
     while notes and min(n.pitch for n in notes) < LOWEST:
         notes = [n.model_copy(update={"pitch": n.pitch + 12}) for n in notes]
     return notes
+
+
+def fit_to_chords(notes: list[Note], harmony: list[HarmonySpan]) -> list[Note]:
+    """Move each strong note that clashes with its chord down a half step, onto the
+    chord note it was rubbing against."""
+    fitted = []
+    for note in notes:
+        span = span_at(harmony, note.start)
+        if (
+            span
+            and not span.clash_allowed
+            and is_strong(note)
+            and avoid_note(note.pitch, span.pitch_classes)
+        ):
+            note = note.model_copy(update={"pitch": note.pitch - 1})
+        fitted.append(note)
+    return fitted

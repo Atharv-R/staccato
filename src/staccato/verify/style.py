@@ -10,7 +10,14 @@ import re
 from staccato.genres import load_genre
 from staccato.schema import ProducerNote, SongPlan
 from staccato.schema.models import ROMAN_PATTERN, PatchOp
-from staccato.theory import chord_tones, outside_key, parse_roman, spell_chord
+from staccato.theory import (
+    chord_tones,
+    degree_midi,
+    midi_name,
+    outside_key,
+    parse_roman,
+    spell_chord,
+)
 from staccato.theory.core import scale_pitch_classes
 from staccato.verify.report import Issue
 
@@ -158,3 +165,85 @@ def cadence(plan: SongPlan) -> list[Issue]:
             chord=ci,
         )
     ]
+
+
+def leap_too_far(semitones: int) -> bool:
+    """Sevenths and anything over an octave are hard to sing; up to a sixth, and the
+    octave itself, are fine."""
+    return semitones in (10, 11) or semitones > 12
+
+
+def _motif_pitches(plan: SongPlan, octaves: list[int]) -> list[tuple[int, int]]:
+    """(motif index, MIDI pitch) of each sounding motif note, with the given octaves."""
+    out = []
+    for i, n in enumerate(plan.parts.melody.motif):
+        if n.degree is not None:
+            pitch = degree_midi(plan.key, plan.mode, n.degree, octaves[i], n.accidental)
+            out.append((i, pitch))
+    return out
+
+
+def _leaps(plan: SongPlan, octaves: list[int]) -> list[tuple[int, int, int]]:
+    """(from index, to index, semitones) for each leap that is too far, including the
+    jump from the motif's last note back to its first, as it repeats."""
+    notes = _motif_pitches(plan, octaves)
+    pairs = list(zip(notes, notes[1:], strict=False))
+    if len(notes) > 2:
+        pairs.append((notes[-1], notes[0]))
+    return [(a, b, abs(q - p)) for (a, p), (b, q) in pairs if leap_too_far(abs(q - p))]
+
+
+def _octave_fix(plan: SongPlan, octaves: list[int], a: int, b: int) -> tuple[int, int] | None:
+    """Move one of the two notes an octave toward the other, if that removes the leap
+    without making others. Returns (motif index, new octave)."""
+    before = len(_leaps(plan, octaves))
+    pitch = dict(_motif_pitches(plan, octaves))
+    wrap = b < a  # last note back to the first: prefer moving the last
+    for index, other in ((a, b), (b, a)) if wrap else ((b, a), (a, b)):
+        direction = 1 if pitch[other] > pitch[index] else -1
+        new = octaves[index] + direction
+        if not -1 <= new <= 1:
+            continue
+        trial = octaves[:index] + [new] + octaves[index + 1 :]
+        if not any((x, y) in {(a, b), (b, a)} for x, y, _ in _leaps(plan, trial)):
+            if len(_leaps(plan, trial)) < before:
+                return index, new
+    return None
+
+
+def melody_leap(plan: SongPlan) -> list[Issue]:
+    """The motif moves in singable intervals. Every develop step keeps the motif's
+    interval sizes, so the motif is where a leap comes from, and where to fix it."""
+    if plan.parts.melody is None:
+        return []
+    motif = plan.parts.melody.motif
+    octaves = [n.octave for n in motif]
+    issues = []
+    for a, b, semitones in _leaps(plan, octaves):
+        names = [midi_name(p) for _, p in _motif_pitches(plan, octaves) if _ in (a, b)]
+        first, second = names if a < b else names[::-1]
+        back = " (as the motif repeats)" if b < a else ""
+        fix = None
+        move = _octave_fix(plan, octaves, a, b)
+        if move:
+            index, new = move
+            fix = ProducerNote(
+                message=f"move motif note {index + 1} to octave {new}",
+                patch=[
+                    PatchOp(op="replace", path=f"/parts/melody/motif/{index}/octave", value=new)
+                ],
+            )
+        issues.append(
+            Issue(
+                rule="melody_leap",
+                tier="style",
+                where=f"parts.melody.motif, notes {a + 1} to {b + 1}",
+                message=(
+                    f"the melody leaps {semitones} semitones from {first} to {second}{back}; "
+                    "sevenths and leaps over an octave are hard to sing"
+                ),
+                fix=fix,
+                part="melody",
+            )
+        )
+    return issues

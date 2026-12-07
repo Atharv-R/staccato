@@ -15,6 +15,7 @@ from staccato.genres import GenreProfile, load_genre
 from staccato.realize.bass import bass_notes
 from staccato.realize.chords import chord_events, chord_notes
 from staccato.realize.drums import drum_notes
+from staccato.realize.harmony import harmony_spans
 from staccato.realize.melody import melody_notes
 from staccato.schema import Section, SongPlan
 from staccato.session.model import Clip, Marker, Note, Session, Track
@@ -101,6 +102,7 @@ def _melody(ctx: Context) -> list[Note]:
         ctx.section.energy,
         ctx.rng,
         octave_shift=ctx.section.overrides.melody_octave,
+        harmony=harmony_spans(ctx.plan, ctx.section),
     )
 
 

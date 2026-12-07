@@ -116,7 +116,9 @@ If the plan breaks a style rule on purpose, say where and why:
  "why": "the leading tone pulls back to i"}
 ```
 
-`chord` counts from 1. An undeclared break is treated as a mistake.
+`chord` counts from 1. An undeclared break is treated as a mistake. A `melody_leap`
+deviation is about the motif, which plays everywhere, so any section where the melody
+plays will do.
 
 ### What the verifiers check
 
@@ -130,6 +132,8 @@ can, if declared as a deviation or waived in `request.waived_rules`.
 | `in_key` | style | every chord uses only notes of the key's scale |
 | `cadence` | style | the ending suits the genre: pop resolves to the tonic; house and lo-fi may instead end on a chord that leads back to the first (by a step, fourth or fifth) |
 | `voice_leading` | style | in the realized notes, no chord voice leaps more than a fifth to the next chord (the realizer follows this; it catches later edits to the notes) |
+| `melody_leap` | style | the motif moves in singable steps: no sevenths, nothing over an octave (an octave is fine), including from its last note back to its first |
+| `melody_harmony` | style | in the realized notes, no strong melody note (on the bar, or held on a beat) sits a half step above a note of its chord. The realizer moves such a note down onto the chord note; declare the clash to keep it |
 
 ## Three plans to write
 

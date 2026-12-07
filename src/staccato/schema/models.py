@@ -22,7 +22,7 @@ PART_ROLES: tuple[str, ...] = ("drums", "bass", "chords", "melody")
 
 # Style rules can be broken on purpose (declared in `deviations`, or waived by the
 # request). Hard rules, such as honouring the request, can never be waived.
-StyleRule = Literal["in_key", "cadence", "voice_leading", "melody_leap"]
+StyleRule = Literal["in_key", "cadence", "voice_leading", "melody_leap", "melody_harmony"]
 
 DevelopStep = Literal[
     "repeat", "step_up", "step_down", "vary_rhythm", "invert", "answer", "resolve"

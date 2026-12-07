@@ -21,9 +21,9 @@ from staccato.realize import realize
 from staccato.schema import Deviation, SongPlan
 from staccato.session.model import Session
 from staccato.verify.hard import genre_fit, request_honoured
-from staccato.verify.notes import voice_leading
+from staccato.verify.notes import melody_harmony, voice_leading
 from staccato.verify.report import Issue, Report, Tier
-from staccato.verify.style import cadence, in_key
+from staccato.verify.style import cadence, in_key, melody_leap
 
 
 @dataclass(frozen=True)
@@ -38,14 +38,17 @@ RULES: dict[str, Rule] = {
     "request_honoured": Rule("hard", "plan", request_honoured),
     "in_key": Rule("style", "plan", in_key),
     "cadence": Rule("style", "plan", cadence),
+    "melody_leap": Rule("style", "plan", melody_leap),
     "voice_leading": Rule("style", "notes", voice_leading),
+    "melody_harmony": Rule("style", "notes", melody_harmony),
 }
 
 
 def _covers(d: Deviation, issue: Issue) -> bool:
+    # An issue with no section (the melody's motif) is covered from any section.
     return (
         d.rule == issue.rule
-        and d.section == issue.section
+        and (issue.section is None or d.section == issue.section)
         and (d.chord is None or d.chord == issue.chord)
         and (d.part is None or issue.part is None or d.part == issue.part)
     )

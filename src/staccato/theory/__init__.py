@@ -2,6 +2,7 @@
 
 from staccato.theory.core import (
     ChordTones,
+    avoid_note,
     chord_tones,
     degree_midi,
     degree_pc,
@@ -18,6 +19,7 @@ from staccato.theory.core import (
 
 __all__ = [
     "ChordTones",
+    "avoid_note",
     "chord_tones",
     "degree_midi",
     "degree_pc",

@@ -4,9 +4,8 @@ An AI producer agent that turns a plain-English request ("lo-fi beat in D minor,
 sad but hopeful") into a music-theory-checked, multi-track MIDI song, built through a
 DAW-neutral MCP session server.
 
-Status: Foundation and contract blocks done. Music engine in progress: theory core and
-realizer done; verifiers in progress (genre_fit, request_honoured, in_key, cadence,
-voice_leading). Next: the melody rules.
+Status: Foundation, contract and music engine blocks done (theory core, realizer, and
+verifiers for 7 rules). Next: the Studio block, the DAW-neutral MCP session server.
 
 ## Setup
 

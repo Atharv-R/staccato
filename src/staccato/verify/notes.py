@@ -9,9 +9,10 @@ guard the realizer itself against regressions.
 from dataclasses import dataclass
 
 from staccato.realize.chords import chord_events
+from staccato.realize.harmony import harmony_spans, is_strong, span_at
 from staccato.schema import SongPlan
 from staccato.session.model import Session
-from staccato.theory import midi_name
+from staccato.theory import avoid_note, midi_name, spell_chord
 from staccato.verify.report import Issue
 
 BEATS_PER_BAR = 4
@@ -95,6 +96,46 @@ def voice_leading(plan: SongPlan, session: Session) -> list[Issue]:
                     section=after.section,
                     chord=after.chord,
                     part="chords",
+                )
+            )
+    return issues
+
+
+def melody_harmony(plan: SongPlan, session: Session) -> list[Issue]:
+    """No strong melody note (on the bar, or held on a beat) sits a half step above a
+    note of the chord under it. The realizer fits the melody this way; this catches
+    edits to the notes, and a clash declared on purpose is accepted."""
+    track = next((t for t in session.tracks if t.role == "melody"), None)
+    if track is None:
+        return []
+    issues: list[Issue] = []
+    seen: set[tuple[str, int]] = set()
+    for clip in track.clips:
+        section = plan.section(section_at(session, clip.start))
+        spans = harmony_spans(plan, section)
+        for note in clip.notes:
+            span = span_at(spans, note.start)
+            if not span or not is_strong(note) or not avoid_note(note.pitch, span.pitch_classes):
+                continue
+            if (section.name, span.chord) in seen:
+                continue
+            seen.add((section.name, span.chord))
+            below = midi_name(note.pitch - 1)
+            bar = int((clip.start + note.start) // BEATS_PER_BAR) + 1
+            chord = "-".join(spell_chord(span.rn, plan.key, plan.mode))
+            issues.append(
+                Issue(
+                    rule="melody_harmony",
+                    tier="style",
+                    where=f"section '{section.name}', chord {span.chord} (bar {bar})",
+                    message=(
+                        f"the melody holds {midi_name(note.pitch)} over {span.rn} ({chord}), "
+                        f"a half step above the chord's {below[:-1]}: it clashes. Move it to "
+                        f"{below} or another chord note, or declare the clash"
+                    ),
+                    section=section.name,
+                    chord=span.chord,
+                    part="melody",
                 )
             )
     return issues

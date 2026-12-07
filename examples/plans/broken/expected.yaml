@@ -52,3 +52,10 @@ wrong_genre_patterns.json:
   change: relabelled as lo-fi while keeping house drum, bass and chord patterns
   caught_by: genre_check
   error_contains: "'four_floor' is not a lofi drum pattern"
+
+melody_leap_too_wide.json:
+  based_on: pop_c_major_bright_lights.json
+  change: the motif's last note (degree 5) moved up an octave, a leap of 17 semitones from the 2
+  caught_by: verifier
+  rule: melody_leap
+  tier: style
