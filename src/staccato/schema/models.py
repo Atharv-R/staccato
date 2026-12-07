@@ -174,9 +174,28 @@ class Section(Strict):
             raise ValueError(
                 f"section '{self.name}': its chords last {chord_halves / 2:g} beats, which "
                 f"does not fit {self.bars} bars ({section_halves // 2} beats). The chords must "
-                "fill the section exactly or repeat a whole number of times."
+                "fill the section exactly or repeat a whole number of times. "
+                + _fit_options(self.bars, chord_halves / 2)
             )
         return self
+
+
+def _or(items: list) -> str:
+    words = [f"{x:g}" for x in items]
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " or " + words[-1]
+
+
+def _fit_options(bars: int, chord_beats: float) -> str:
+    """The concrete ways out, so a model need not do the arithmetic: chord totals that fit
+    the section, and section lengths that fit the chords."""
+    section_beats = bars * BEATS_PER_BAR
+    totals = [t for t in (section_beats / k for k in (1, 2, 4, 8)) if t >= BEATS_PER_BAR]
+    fix = f"Fix: change the chords' beats to add up to {_or(totals[:3])}"
+    whole_bars = chord_beats / BEATS_PER_BAR
+    if whole_bars.is_integer() and whole_bars <= 64:
+        options = [b for b in (whole_bars, whole_bars * 2) if b <= 64]
+        fix += f", or set bars to {_or(options)}"
+    return fix + "."
 
 
 class Deviation(Strict):

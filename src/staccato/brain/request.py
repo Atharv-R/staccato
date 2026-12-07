@@ -11,7 +11,7 @@ import re
 
 KEY = re.compile(r"\b(?:in\s+)?([A-G])(#|♯|b|♭|\s+sharp|\s+flat)?\s+(major|minor|maj|min)\b")
 BPM = re.compile(r"\b(\d{2,3})\s*bpm\b", re.IGNORECASE)
-BARS = re.compile(r"\b(\d{1,3})\s*bars?\b", re.IGNORECASE)
+BARS = re.compile(r"\b(\d{1,3})[\s-]*bars?\b", re.IGNORECASE)  # "32 bars", "a 16-bar loop"
 GENRES = {
     "lofi": re.compile(r"\blo[\s-]?fi\b", re.IGNORECASE),
     "house": re.compile(r"\bhouse\b", re.IGNORECASE),

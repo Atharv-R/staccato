@@ -6,7 +6,8 @@ DAW-neutral MCP session server.
 
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
 rules) and Studio (backends, session editing, MCP server) blocks done. Brain block in
-progress: the planner writes plans from a request with a local model. Next: the eval.
+progress: the planner writes plans from a request with a local model, and the eval
+measures it against a no-LLM baseline. Next: the reviser.
 
 ## Setup
 
@@ -56,6 +57,21 @@ ollama pull qwen3.5:9b        # about 7 GB, in ~/.ollama/models; `ollama rm` rem
 Hosted models use the same OpenAI-style API: set `model:` to `groq/...`, `gemini/...` or
 `openrouter/...` and put the key in `.env` (for example `GROQ_API_KEY=...`).
 
+## The eval
+
+`eval/prompts.jsonl` holds 99 prompts, 33 per genre: 60 easy ones that state the genre,
+key and tempo plainly, and 39 hard ones (asks written in words, a genre described but
+not named, a rule to break on purpose, an unusual tempo or length). Each records by hand
+what a good plan must contain. A run **succeeds** when its plan passes every rule *and*
+gives the person what they asked for. Results are in [eval/RESULTS.md](eval/RESULTS.md).
+
+```sh
+uv run staccato eval baseline         # the no-LLM template baseline, in seconds
+uv run staccato eval run              # the model in config.yaml; resumes if stopped
+uv run staccato eval run --model ollama/gemma4:e4b --genre pop --limit 5
+uv run staccato eval report           # rewrite eval/RESULTS.md from eval/results/
+```
+
 ## The MCP server
 
 `staccato serve` exposes the Studio to any MCP client: open a plan, read and edit clips,
@@ -82,6 +98,7 @@ schema/                  generated JSON Schema for song plans
 examples/plans/good/     hand-written valid plans, 3 genres
 examples/plans/broken/   plans with one known mistake each, and what should catch it
 docs/                    guides
+eval/                    prompt set, results per model (results/), RESULTS.md
 src/staccato/
   config.py              loads config.yaml into a typed Settings object
   log.py                 run log: one JSON line per run in runs/runs.jsonl
@@ -93,6 +110,7 @@ src/staccato/
   verify/                the rules: hard (genre, request) and style (key, cadence, ...)
   studio/                backends, the Studio (edits, undo, export), the MCP server
   brain/                 the planner: model client, request reader, prompt, retry loop
+  eval/                  the eval: prompt set, runner, baseline, scoring, report
   play.py                `staccato play`: realize, verify, write, open
   first_sound.py         test loop: 4 bars in D minor
   cli.py                 the `staccato` command

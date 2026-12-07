@@ -1,0 +1,99 @@
+{"id": "lofi-01", "level": "easy", "text": "lo-fi beat in D minor, 80 BPM, sad but hopeful", "expect": {"genre": "lofi", "key": "D", "mode": "minor", "bpm": 80}}
+{"id": "lofi-02", "level": "easy", "text": "chill lofi hip hop in A minor at 75 BPM for late-night studying", "expect": {"genre": "lofi", "key": "A", "mode": "minor", "bpm": 75}}
+{"id": "lofi-03", "level": "easy", "text": "lo-fi in Eb major, 72 BPM, cozy Sunday morning coffee", "expect": {"genre": "lofi", "key": "Eb", "mode": "major", "bpm": 72}}
+{"id": "lofi-04", "level": "easy", "text": "lofi beat in F major, 85 BPM, warm and nostalgic", "expect": {"genre": "lofi", "key": "F", "mode": "major", "bpm": 85}}
+{"id": "lofi-05", "level": "easy", "text": "rainy-day lo-fi in C minor, 70 BPM", "expect": {"genre": "lofi", "key": "C", "mode": "minor", "bpm": 70}}
+{"id": "lofi-06", "level": "easy", "text": "lo-fi track in G minor at 78 BPM, melancholy, 32 bars", "expect": {"genre": "lofi", "key": "G", "mode": "minor", "bpm": 78, "length_bars": 32}}
+{"id": "lofi-07", "level": "easy", "text": "dreamy lofi in Bb major, 82 BPM", "expect": {"genre": "lofi", "key": "Bb", "mode": "major", "bpm": 82}}
+{"id": "lofi-08", "level": "easy", "text": "lo-fi beat in E minor, 90 BPM, a little jazzy", "expect": {"genre": "lofi", "key": "E", "mode": "minor", "bpm": 90}}
+{"id": "lofi-09", "level": "easy", "text": "lofi in Ab major at 76 BPM, sleepy and soft", "expect": {"genre": "lofi", "key": "Ab", "mode": "major", "bpm": 76}}
+{"id": "lofi-10", "level": "easy", "text": "lo-fi hip hop beat in B minor, 84 BPM, city at night", "expect": {"genre": "lofi", "key": "B", "mode": "minor", "bpm": 84}}
+{"id": "lofi-11", "level": "easy", "text": "lofi in D major, 88 BPM, sunny afternoon walk", "expect": {"genre": "lofi", "key": "D", "mode": "major", "bpm": 88}}
+{"id": "lofi-12", "level": "easy", "text": "lo-fi in F# minor, 74 BPM, 48 bars, introspective", "expect": {"genre": "lofi", "key": "F#", "mode": "minor", "bpm": 74, "length_bars": 48}}
+{"id": "lofi-13", "level": "easy", "text": "lo-fi beat in C major, 80 BPM, bedroom-producer vibes", "expect": {"genre": "lofi", "key": "C", "mode": "major", "bpm": 80}}
+{"id": "lofi-14", "level": "easy", "text": "mellow lofi in A major, 86 BPM", "expect": {"genre": "lofi", "key": "A", "mode": "major", "bpm": 86}}
+{"id": "lofi-15", "level": "easy", "text": "lofi in G major, 70 BPM, gentle and calm, 24 bars", "expect": {"genre": "lofi", "key": "G", "mode": "major", "bpm": 70, "length_bars": 24}}
+{"id": "lofi-16", "level": "easy", "text": "lo-fi beat in C# minor, 79 BPM, foggy morning", "expect": {"genre": "lofi", "key": "C#", "mode": "minor", "bpm": 79}}
+{"id": "lofi-17", "level": "easy", "text": "lofi in E major at 92 BPM, upbeat but laid-back", "expect": {"genre": "lofi", "key": "E", "mode": "major", "bpm": 92}}
+{"id": "lofi-18", "level": "easy", "text": "lo-fi in Db major, 68 BPM, late-night tea", "expect": {"genre": "lofi", "key": "Db", "mode": "major", "bpm": 68}}
+{"id": "lofi-19", "level": "easy", "text": "lofi beat in F minor, 81 BPM, bittersweet memories", "expect": {"genre": "lofi", "key": "F", "mode": "minor", "bpm": 81}}
+{"id": "lofi-20", "level": "easy", "text": "lo-fi track in A minor, 65 BPM, slow and hazy, 16 bars", "expect": {"genre": "lofi", "key": "A", "mode": "minor", "bpm": 65, "length_bars": 16}}
+{"id": "lofi-21", "level": "hard", "kind": "words", "text": "lo-fi beat in D minor at seventy-five beats per minute", "expect": {"genre": "lofi", "key": "D", "mode": "minor", "bpm": 75}}
+{"id": "lofi-22", "level": "hard", "kind": "words", "text": "lofi in the key of c minor, eighty bpm, for reading", "expect": {"genre": "lofi", "key": "C", "mode": "minor", "bpm": 80}}
+{"id": "lofi-23", "level": "hard", "kind": "words", "text": "lo-fi in F-sharp minor, sixteen bars, nostalgic", "expect": {"genre": "lofi", "key": "F#", "mode": "minor", "length_bars": 16}}
+{"id": "lofi-24", "level": "hard", "kind": "described", "text": "chill beats to study to, dusty vinyl crackle and jazzy chords, around 80 BPM", "expect": {"genre": "lofi", "bpm": 80}}
+{"id": "lofi-25", "level": "hard", "kind": "described", "text": "a jazzy hip-hop instrumental to relax to, swung drums and warm Rhodes, in Bb major", "expect": {"genre": "lofi", "key": "Bb", "mode": "major"}}
+{"id": "lofi-26", "level": "hard", "kind": "described", "text": "mellow chillhop for a rainy window, 72 BPM", "expect": {"genre": "lofi", "bpm": 72}}
+{"id": "lofi-27", "level": "hard", "kind": "breaks", "text": "lo-fi in C major, 80 BPM, with a borrowed chord from the parallel minor for a bittersweet turn", "expect": {"genre": "lofi", "key": "C", "mode": "major", "bpm": 80, "breaks": ["in_key"]}}
+{"id": "lofi-28", "level": "hard", "kind": "breaks", "text": "lofi in A minor, 76 BPM, with a jumpy melody that leaps wider than an octave", "expect": {"genre": "lofi", "key": "A", "mode": "minor", "bpm": 76, "breaks": ["melody_leap"]}}
+{"id": "lofi-29", "level": "hard", "kind": "breaks", "text": "lo-fi in E minor, 80 BPM, the melody should rub against the chords with crunchy clashing notes", "expect": {"genre": "lofi", "key": "E", "mode": "minor", "bpm": 80, "breaks": ["melody_harmony"]}}
+{"id": "lofi-30", "level": "hard", "kind": "unusual", "text": "lo-fi beat in D minor at 110 BPM, energetic", "expect": {"genre": "lofi", "key": "D", "mode": "minor", "bpm": 110}}
+{"id": "lofi-31", "level": "hard", "kind": "unusual", "text": "lo-fi in G minor, 75 BPM, a long 96-bar mix for focus", "expect": {"genre": "lofi", "key": "G", "mode": "minor", "bpm": 75, "length_bars": 96}}
+{"id": "lofi-32", "level": "hard", "kind": "unusual", "text": "slow lo-fi in Eb minor, 60 BPM, almost ambient", "expect": {"genre": "lofi", "key": "Eb", "mode": "minor", "bpm": 60}}
+{"id": "lofi-33", "level": "hard", "kind": "words", "text": "lofi in a minor key, 77 BPM, lonely train ride", "expect": {"genre": "lofi", "mode": "minor", "bpm": 77}}
+{"id": "pop-01", "level": "easy", "text": "upbeat pop song in G major about summer road trips", "expect": {"genre": "pop", "key": "G", "mode": "major"}}
+{"id": "pop-02", "level": "easy", "text": "pop song in C major, 120 BPM, bright and catchy", "expect": {"genre": "pop", "key": "C", "mode": "major", "bpm": 120}}
+{"id": "pop-03", "level": "easy", "text": "pop ballad in E minor, 88 BPM, heartbreak", "expect": {"genre": "pop", "key": "E", "mode": "minor", "bpm": 88}}
+{"id": "pop-04", "level": "easy", "text": "dance-pop in A minor, 124 BPM, confident", "expect": {"genre": "pop", "key": "A", "mode": "minor", "bpm": 124}}
+{"id": "pop-05", "level": "easy", "text": "pop song in D major, 110 BPM, feel-good friendship anthem", "expect": {"genre": "pop", "key": "D", "mode": "major", "bpm": 110}}
+{"id": "pop-06", "level": "easy", "text": "pop in F major at 100 BPM, sunny and sweet, 48 bars", "expect": {"genre": "pop", "key": "F", "mode": "major", "bpm": 100, "length_bars": 48}}
+{"id": "pop-07", "level": "easy", "text": "pop track in B minor, 96 BPM, moody night drive", "expect": {"genre": "pop", "key": "B", "mode": "minor", "bpm": 96}}
+{"id": "pop-08", "level": "easy", "text": "pop song in E major, 128 BPM, euphoric chorus", "expect": {"genre": "pop", "key": "E", "mode": "major", "bpm": 128}}
+{"id": "pop-09", "level": "easy", "text": "pop in Bb major, 104 BPM, hopeful", "expect": {"genre": "pop", "key": "Bb", "mode": "major", "bpm": 104}}
+{"id": "pop-10", "level": "easy", "text": "pop song in C# minor, 92 BPM, bittersweet, 64 bars", "expect": {"genre": "pop", "key": "C#", "mode": "minor", "bpm": 92, "length_bars": 64}}
+{"id": "pop-11", "level": "easy", "text": "pop in A major, 118 BPM, falling in love", "expect": {"genre": "pop", "key": "A", "mode": "major", "bpm": 118}}
+{"id": "pop-12", "level": "easy", "text": "pop ballad in Eb major, 86 BPM, tender", "expect": {"genre": "pop", "key": "Eb", "mode": "major", "bpm": 86}}
+{"id": "pop-13", "level": "easy", "text": "pop in G minor, 115 BPM, defiant breakup song", "expect": {"genre": "pop", "key": "G", "mode": "minor", "bpm": 115}}
+{"id": "pop-14", "level": "easy", "text": "pop song in F# major, 122 BPM, triumphant", "expect": {"genre": "pop", "key": "F#", "mode": "major", "bpm": 122}}
+{"id": "pop-15", "level": "easy", "text": "pop in D minor, 100 BPM, mysterious, 32 bars", "expect": {"genre": "pop", "key": "D", "mode": "minor", "bpm": 100, "length_bars": 32}}
+{"id": "pop-16", "level": "easy", "text": "bubblegum pop in C major, 126 BPM", "expect": {"genre": "pop", "key": "C", "mode": "major", "bpm": 126}}
+{"id": "pop-17", "level": "easy", "text": "indie pop in Ab major, 108 BPM, dreamy", "expect": {"genre": "pop", "key": "Ab", "mode": "major", "bpm": 108}}
+{"id": "pop-18", "level": "easy", "text": "pop song in E minor, 112 BPM, restless energy", "expect": {"genre": "pop", "key": "E", "mode": "minor", "bpm": 112}}
+{"id": "pop-19", "level": "easy", "text": "pop in B major, 98 BPM, nostalgic", "expect": {"genre": "pop", "key": "B", "mode": "major", "bpm": 98}}
+{"id": "pop-20", "level": "easy", "text": "synth-pop in F minor, 120 BPM, neon city", "expect": {"genre": "pop", "key": "F", "mode": "minor", "bpm": 120}}
+{"id": "pop-21", "level": "hard", "kind": "words", "text": "pop song in G major at one hundred and ten beats per minute", "expect": {"genre": "pop", "key": "G", "mode": "major", "bpm": 110}}
+{"id": "pop-22", "level": "hard", "kind": "words", "text": "pop in the key of d minor, about a breakup, 32 bars", "expect": {"genre": "pop", "key": "D", "mode": "minor", "length_bars": 32}}
+{"id": "pop-23", "level": "hard", "kind": "words", "text": "pop song in B-flat major, ninety-six BPM", "expect": {"genre": "pop", "key": "Bb", "mode": "major", "bpm": 96}}
+{"id": "pop-24", "level": "hard", "kind": "described", "text": "a radio-ready song with a huge singalong chorus and a verse that builds, in C major", "expect": {"genre": "pop", "key": "C", "mode": "major"}}
+{"id": "pop-25", "level": "hard", "kind": "described", "text": "a catchy chart-topper for the summer, 118 BPM", "expect": {"genre": "pop", "bpm": 118}}
+{"id": "pop-26", "level": "hard", "kind": "breaks", "text": "pop song in A major, 112 BPM, that ends on an unresolved chord, leaving the listener hanging", "expect": {"genre": "pop", "key": "A", "mode": "major", "bpm": 112, "breaks": ["cadence"]}}
+{"id": "pop-27", "level": "hard", "kind": "breaks", "text": "pop in D major, 100 BPM, end on the V chord so it feels like a question", "expect": {"genre": "pop", "key": "D", "mode": "major", "bpm": 100, "breaks": ["cadence"]}}
+{"id": "pop-28", "level": "hard", "kind": "breaks", "text": "pop song in C major, 116 BPM, with a surprising flat-six chord (bVI) in the chorus", "expect": {"genre": "pop", "key": "C", "mode": "major", "bpm": 116, "breaks": ["in_key"]}}
+{"id": "pop-29", "level": "hard", "kind": "breaks", "text": "pop in E major, 120 BPM, a dramatic melody with leaps bigger than an octave", "expect": {"genre": "pop", "key": "E", "mode": "major", "bpm": 120, "breaks": ["melody_leap"]}}
+{"id": "pop-30", "level": "hard", "kind": "unusual", "text": "pop song in A minor at 140 BPM, frantic", "expect": {"genre": "pop", "key": "A", "mode": "minor", "bpm": 140}}
+{"id": "pop-31", "level": "hard", "kind": "unusual", "text": "slow pop ballad in F major, 70 BPM", "expect": {"genre": "pop", "key": "F", "mode": "major", "bpm": 70}}
+{"id": "pop-32", "level": "hard", "kind": "unusual", "text": "a short 16-bar pop jingle in C major, 124 BPM", "expect": {"genre": "pop", "key": "C", "mode": "major", "bpm": 124, "length_bars": 16}}
+{"id": "pop-33", "level": "hard", "kind": "words", "text": "pop in a major key, 105 BPM, carefree", "expect": {"genre": "pop", "mode": "major", "bpm": 105}}
+{"id": "house-01", "level": "easy", "text": "deep house track in F minor, 124 BPM, late night drive, hypnotic", "expect": {"genre": "house", "key": "F", "mode": "minor", "bpm": 124}}
+{"id": "house-02", "level": "easy", "text": "uplifting piano house, festival sunrise, 124 BPM", "expect": {"genre": "house", "bpm": 124}}
+{"id": "house-03", "level": "easy", "text": "house track in A minor, 122 BPM, groovy", "expect": {"genre": "house", "key": "A", "mode": "minor", "bpm": 122}}
+{"id": "house-04", "level": "easy", "text": "deep house in C minor, 120 BPM, smoky club", "expect": {"genre": "house", "key": "C", "mode": "minor", "bpm": 120}}
+{"id": "house-05", "level": "easy", "text": "house in G major, 126 BPM, summer rooftop party", "expect": {"genre": "house", "key": "G", "mode": "major", "bpm": 126}}
+{"id": "house-06", "level": "easy", "text": "house track in D minor, 124 BPM, 64 bars, driving", "expect": {"genre": "house", "key": "D", "mode": "minor", "bpm": 124, "length_bars": 64}}
+{"id": "house-07", "level": "easy", "text": "soulful house in Eb major, 122 BPM", "expect": {"genre": "house", "key": "Eb", "mode": "major", "bpm": 122}}
+{"id": "house-08", "level": "easy", "text": "house in E minor, 125 BPM, dark and pulsing", "expect": {"genre": "house", "key": "E", "mode": "minor", "bpm": 125}}
+{"id": "house-09", "level": "easy", "text": "piano house in C major, 128 BPM, euphoric", "expect": {"genre": "house", "key": "C", "mode": "major", "bpm": 128}}
+{"id": "house-10", "level": "easy", "text": "deep house in Bb minor, 121 BPM, late-night", "expect": {"genre": "house", "key": "Bb", "mode": "minor", "bpm": 121}}
+{"id": "house-11", "level": "easy", "text": "house in F major, 123 BPM, sunny", "expect": {"genre": "house", "key": "F", "mode": "major", "bpm": 123}}
+{"id": "house-12", "level": "easy", "text": "tech house in G minor, 126 BPM, minimal and hypnotic", "expect": {"genre": "house", "key": "G", "mode": "minor", "bpm": 126}}
+{"id": "house-13", "level": "easy", "text": "house track in A major, 124 BPM, 48 bars, joyful", "expect": {"genre": "house", "key": "A", "mode": "major", "bpm": 124, "length_bars": 48}}
+{"id": "house-14", "level": "easy", "text": "deep house in F# minor, 120 BPM, moody", "expect": {"genre": "house", "key": "F#", "mode": "minor", "bpm": 120}}
+{"id": "house-15", "level": "easy", "text": "house in D major, 127 BPM, bright and bouncy", "expect": {"genre": "house", "key": "D", "mode": "major", "bpm": 127}}
+{"id": "house-16", "level": "easy", "text": "house in B minor, 122 BPM, rainy city lights", "expect": {"genre": "house", "key": "B", "mode": "minor", "bpm": 122}}
+{"id": "house-17", "level": "easy", "text": "house track in Ab major, 124 BPM, warm", "expect": {"genre": "house", "key": "Ab", "mode": "major", "bpm": 124}}
+{"id": "house-18", "level": "easy", "text": "deep house in C# minor, 118 BPM, introspective, 32 bars", "expect": {"genre": "house", "key": "C#", "mode": "minor", "bpm": 118, "length_bars": 32}}
+{"id": "house-19", "level": "easy", "text": "house in E major, 126 BPM, feel-good", "expect": {"genre": "house", "key": "E", "mode": "major", "bpm": 126}}
+{"id": "house-20", "level": "easy", "text": "house in G# minor, 123 BPM, tense build", "expect": {"genre": "house", "key": "G#", "mode": "minor", "bpm": 123}}
+{"id": "house-21", "level": "hard", "kind": "words", "text": "house track in A minor at one hundred and twenty-four beats per minute", "expect": {"genre": "house", "key": "A", "mode": "minor", "bpm": 124}}
+{"id": "house-22", "level": "hard", "kind": "words", "text": "deep house in the key of e flat minor, 122 BPM", "expect": {"genre": "house", "key": "Eb", "mode": "minor", "bpm": 122}}
+{"id": "house-23", "level": "hard", "kind": "words", "text": "house in D-sharp minor, sixty-four bars, 125 BPM", "expect": {"genre": "house", "key": "D#", "mode": "minor", "bpm": 125, "length_bars": 64}}
+{"id": "house-24", "level": "hard", "kind": "described", "text": "four-on-the-floor club track with offbeat hats and organ stabs, 124 BPM", "expect": {"genre": "house", "bpm": 124}}
+{"id": "house-25", "level": "hard", "kind": "described", "text": "something for a DJ set at sunrise, steady kick on every beat, in G major", "expect": {"genre": "house", "key": "G", "mode": "major"}}
+{"id": "house-26", "level": "hard", "kind": "breaks", "text": "house in A minor, 124 BPM, with a chromatic chord outside the key in the breakdown", "expect": {"genre": "house", "key": "A", "mode": "minor", "bpm": 124, "breaks": ["in_key"]}}
+{"id": "house-27", "level": "hard", "kind": "breaks", "text": "house in C minor, 122 BPM, a synth lead that jumps more than an octave", "expect": {"genre": "house", "key": "C", "mode": "minor", "bpm": 122, "breaks": ["melody_leap"]}}
+{"id": "house-28", "level": "hard", "kind": "breaks", "text": "house in F minor, 124 BPM, a dissonant lead that clashes with the chords", "expect": {"genre": "house", "key": "F", "mode": "minor", "bpm": 124, "breaks": ["melody_harmony"]}}
+{"id": "house-29", "level": "hard", "kind": "unusual", "text": "slow house in D minor at 105 BPM", "expect": {"genre": "house", "key": "D", "mode": "minor", "bpm": 105}}
+{"id": "house-30", "level": "hard", "kind": "unusual", "text": "fast house in E minor, 135 BPM, peak-time", "expect": {"genre": "house", "key": "E", "mode": "minor", "bpm": 135}}
+{"id": "house-31", "level": "hard", "kind": "unusual", "text": "a 16-bar house loop in A minor, 124 BPM", "expect": {"genre": "house", "key": "A", "mode": "minor", "bpm": 124, "length_bars": 16}}
+{"id": "house-32", "level": "hard", "kind": "unusual", "text": "an extended 128-bar house mix in F major, 124 BPM", "expect": {"genre": "house", "key": "F", "mode": "major", "bpm": 124, "length_bars": 128}}
+{"id": "house-33", "level": "hard", "kind": "words", "text": "house in a minor key, 123 BPM, after-hours", "expect": {"genre": "house", "mode": "minor", "bpm": 123}}

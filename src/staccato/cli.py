@@ -1,4 +1,4 @@
-"""The `staccato` command. More subcommands (make, revise) arrive as later blocks are built."""
+"""The `staccato` command. More subcommands (revise) arrive as later blocks are built."""
 
 import argparse
 import sys
@@ -101,6 +101,50 @@ def _make(request: str, settings, how: str | None) -> int:
     return 0
 
 
+def _eval(args, settings) -> int:
+    """staccato eval run | baseline | report"""
+    from staccato.eval.cases import load_cases, select
+
+    cases = load_cases(Path(args.prompts))
+    results = Path(args.results)
+    if args.eval_command == "run":
+        from staccato.eval.runner import label_for, pending, run_cases
+
+        if args.model:
+            settings = settings.model_copy(update={"model": args.model})
+        ids = args.ids.split(",") if args.ids else None
+        chosen = select(cases, ids, args.genre, args.level, args.limit)
+        out = results / f"{label_for(settings.model)}.jsonl"
+        todo = len(pending(chosen, out))
+        print(f"Eval: {len(chosen)} prompts with {settings.model}, {todo} to run -> {out}")
+        if todo:
+            print(
+                "Each prompt takes about a minute on a local model. Ctrl-C stops; run again "
+                "to resume."
+            )
+        run_cases(chosen, settings, out, say=lambda line: print(line, flush=True))
+    elif args.eval_command == "baseline":
+        from staccato.eval.baseline import run_baseline
+
+        out = results / "baseline_template.jsonl"
+        run_baseline(cases, out, settings.seed)
+        print(f"Baseline: {len(cases)} template songs -> {out}")
+    if args.eval_command in ("run", "baseline", "report"):
+        from staccato.eval.report import write_report
+
+        for s in write_report(cases, results, Path(args.out), settings.seed):
+            print(
+                f"  {s.name}: {s.ran}/{s.total_cases} run, success {_pct(s.success)}, "
+                f"passes every rule {_pct(s.passed)}, first try {_pct(s.first_try)}"
+            )
+        print(f"Wrote {args.out}")
+    return 0
+
+
+def _pct(x: float | None) -> str:
+    return "–" if x is None else f"{x * 100:.0f}%"
+
+
 def _write_schema(out: str) -> None:
     from staccato.schema import json_schema_text
 
@@ -140,6 +184,21 @@ def main(argv: list[str] | None = None) -> None:
         help="afterwards, open the .mid in GarageBand (default) or the .wav in QuickTime",
     )
 
+    ev = sub.add_parser("eval", help="run the eval set and write eval/RESULTS.md")
+    ev_sub = ev.add_subparsers(dest="eval_command", required=True)
+    ev_run = ev_sub.add_parser("run", help="run the planner on the prompt set (resumes)")
+    ev_run.add_argument("--model", help="provider/model; default: the one in config.yaml")
+    ev_run.add_argument("--ids", help="only these prompts, comma-separated: lofi-01,pop-02")
+    ev_run.add_argument("--genre", choices=["lofi", "pop", "house"])
+    ev_run.add_argument("--level", choices=["easy", "hard"])
+    ev_run.add_argument("--limit", type=int, help="only the first N chosen prompts")
+    ev_sub.add_parser("baseline", help="score the no-LLM template baseline (seconds)")
+    ev_sub.add_parser("report", help="rewrite eval/RESULTS.md from the saved runs")
+    for p in ev_sub.choices.values():
+        p.add_argument("--prompts", default="eval/prompts.jsonl")
+        p.add_argument("--results", default="eval/results", help="folder of run files")
+        p.add_argument("--out", default="eval/RESULTS.md")
+
     args = parser.parse_args(argv)
 
     if args.command == "first-sound":
@@ -154,6 +213,12 @@ def main(argv: list[str] | None = None) -> None:
         try:
             sys.exit(_make(args.request, load_settings(args.config), args.open))
         except (RuntimeError, ValueError) as e:
+            print(f"✗ {e}")
+            sys.exit(1)
+    elif args.command == "eval":
+        try:
+            sys.exit(_eval(args, load_settings(args.config)))
+        except (RuntimeError, ValueError, FileNotFoundError) as e:
             print(f"✗ {e}")
             sys.exit(1)
     elif args.command == "serve":

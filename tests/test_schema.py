@@ -47,6 +47,8 @@ def test_chords_may_loop_a_whole_number_of_times(plan):
     SongPlan.model_validate(plan)
     plan["sections"][1]["bars"] = 6  # 24 beats: 16 does not divide it
     assert "does not fit 6 bars" in _errors(plan)
+    # ...and the message names the ways out, so a model need not do the arithmetic.
+    assert "add up to 24, 12 or 6, or set bars to 4 or 8" in _errors(plan)
 
 
 def test_chords_longer_than_section_rejected(plan):
