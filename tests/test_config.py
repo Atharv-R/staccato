@@ -31,3 +31,9 @@ def test_out_of_range_value_is_an_error(tmp_path):
     bad.write_text("temperature: 5\n")
     with pytest.raises(ValidationError):
         load_settings(bad)
+
+
+def test_soundfont_path_expands_home(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("soundfont: ~/SoundFonts/x.sf2\n")
+    assert load_settings(cfg).soundfont == Path.home() / "SoundFonts" / "x.sf2"

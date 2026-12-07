@@ -77,7 +77,7 @@
         {"degree": 3, "beats": 1}
       ],
       "develop": ["repeat", "step_up", "repeat", "resolve"],
-      "pitch_range": "high",
+      "pitch_range": "mid",
       "instrument": "bright_piano",
       "mix": {"volume": 0.8, "pan": 0.15, "reverb": 0.4}
     }

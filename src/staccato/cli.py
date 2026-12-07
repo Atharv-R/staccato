@@ -70,6 +70,15 @@ def main(argv: list[str] | None = None) -> None:
     val.add_argument("files", nargs="+", help="plan files to check")
     sch = sub.add_parser("schema", help="regenerate the song plan JSON Schema file")
     sch.add_argument("--out", default="schema/song_plan.schema.json")
+    ply = sub.add_parser("play", help="realize a song plan as MIDI and audio")
+    ply.add_argument("plan", help="a song plan JSON file")
+    ply.add_argument(
+        "--open",
+        nargs="?",
+        const="garageband",
+        choices=["garageband", "audio"],
+        help="afterwards, open the .mid in GarageBand (default) or the .wav in QuickTime",
+    )
 
     args = parser.parse_args(argv)
 
@@ -81,3 +90,13 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(1 if _validate(args.files) else 0)
     elif args.command == "schema":
         _write_schema(args.out)
+    elif args.command == "play":
+        from staccato.play import open_result, play
+
+        try:
+            midi_path = play(args.plan, load_settings(args.config))
+            if args.open:
+                open_result(midi_path, args.open)
+        except (ValueError, FileNotFoundError, RuntimeError) as e:
+            print(f"✗ {e}")
+            sys.exit(1)

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Prices(BaseModel):
@@ -31,6 +31,11 @@ class Settings(BaseModel):
     runs_log: Path = Path("runs/runs.jsonl")
     soundfont: Path | None = None
     prices_per_million: Prices = Prices()
+
+    @field_validator("soundfont")
+    @classmethod
+    def _expand_home(cls, v: Path | None) -> Path | None:
+        return v.expanduser() if v else None  # "~/SoundFonts/x.sf2" -> your home folder
 
 
 def load_settings(path: str | Path = "config.yaml") -> Settings:

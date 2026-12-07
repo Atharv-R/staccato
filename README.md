@@ -4,8 +4,8 @@ An AI producer agent that turns a plain-English request ("lo-fi beat in D minor,
 sad but hopeful") into a music-theory-checked, multi-track MIDI song, built through a
 DAW-neutral MCP session server.
 
-Status: Foundation and contract blocks done. Next: the music engine (theory core and
-realizer).
+Status: Foundation and contract blocks done. Music engine in progress: theory core and
+realizer done (drums, bass, chords, melody). Next: the verifiers.
 
 ## Setup
 
@@ -15,6 +15,9 @@ Requires [uv](https://docs.astral.sh/uv/).
 uv sync                                    # install dependencies into .venv
 uv run staccato first-sound                # write out/first_sound.mid and .wav
 uv run staccato validate examples/plans/good/*.json   # check song plans
+uv run staccato play examples/plans/good/pop_e_major_hopecore.json --open
+                                           # realize a plan, open it in GarageBand
+                                           # (--open audio: the .wav in QuickTime)
 uv run staccato schema                     # regenerate schema/song_plan.schema.json
 uv run pytest                              # run the tests
 uv run ruff check                          # lint

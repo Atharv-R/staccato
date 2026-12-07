@@ -50,7 +50,7 @@ def test_basic_synth_render(tmp_path):
     mid = tmp_path / "loop.mid"
     build_clip().write(str(mid))
     wav_path = tmp_path / "loop.wav"
-    assert render_wav(mid, wav_path, soundfont=None) == "basic sine synth"
+    assert render_wav(mid, wav_path, soundfont=None).startswith("basic sine synth")
     with wave.open(str(wav_path)) as w:
         assert w.getnframes() / w.getframerate() > 10  # about 12 s of audio
 

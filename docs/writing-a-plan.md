@@ -75,8 +75,25 @@ A short idea in scale degrees, which the realizer repeats and varies across the 
 ```
 
 `degree` 1 to 7 is a note of the scale (`null` is a rest). `octave` (`-1`, `0`, `1`) and
-`accidental` (`-1` flat, `1` sharp) are optional. `develop` lists how the motif changes:
-`repeat`, `step_up`, `step_down`, `vary_rhythm`, `invert`, `answer`, `resolve`.
+`accidental` (`-1` flat, `1` sharp) are optional.
+
+Each time the motif plays it gets whole bars (a 3-beat motif leaves a beat to breathe).
+`develop` lists what each statement does, in order, and every section starts the list
+again:
+
+| Step | The statement |
+|---|---|
+| `repeat` | the motif as written |
+| `step_up` / `step_down` | every note one scale step higher / lower |
+| `vary_rhythm` | same notes, new rhythm (durations reversed, or long-short pairs) |
+| `invert` | the contour upside down: what fell now rises |
+| `answer` | the motif's notes in reverse order, as a reply |
+| `resolve` | the motif ending on the tonic; if listed, a section's last statement always resolves |
+
+`["repeat", "step_up", "repeat", "resolve"]` is a four-bar phrase that lands home.
+`pitch_range` (`low`, `mid`, `high`) sets the octave: `mid` centres the motif near G4,
+the others are an octave either side. A section's `melody_octave` moves it from there,
+for example up an octave in the chorus.
 
 ### Instruments and mix
 

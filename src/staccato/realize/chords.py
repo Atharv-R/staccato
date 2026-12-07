@@ -1,0 +1,140 @@
+"""Chords: which notes, where to put them, and when to play them.
+
+1. Which notes. The Roman numeral gives the chord's notes (theory core). The part's
+   voicing shapes them: "triads" keeps three; "sevenths" adds the key's own seventh
+   when the numeral has none; "extended" also adds a ninth when it fits the key.
+2. Where. Voice leading: of every way to stack those notes inside the chord range,
+   pick the one closest to the previous chord, so the harmony glides instead of
+   jumping. A gentle pull toward the middle of the range stops it drifting.
+3. When. The part's rhythm: sustain, pulse_quarters, stabs_offbeat or arp_up.
+"""
+
+import itertools
+import random
+from dataclasses import dataclass
+
+from staccato.session.model import Note
+from staccato.theory import chord_tones, scale_pitch_classes
+
+LOW, HIGH, CENTER = 50, 76, 62  # D3 to E5, centred on D4
+MAX_SPAN = 16  # semitones from lowest to highest note: keeps voicings compact
+BASE_VELOCITY = {"sustain": 66, "pulse_quarters": 72, "stabs_offbeat": 80, "arp_up": 70}
+HUMANIZE = 4
+
+
+@dataclass(frozen=True)
+class ChordEvent:
+    rn: str
+    start: float  # beats from the start of the section
+    beats: float
+
+
+def chord_events(chords, section_beats: float) -> list[ChordEvent]:
+    """Lay the section's chords along it, looping the progression until it is full."""
+    events, pos = [], 0.0
+    while pos < section_beats:
+        for c in chords:
+            events.append(ChordEvent(c.rn, pos, c.beats))
+            pos += c.beats
+    return events
+
+
+def _in_key_interval(root: int, options: tuple[int, ...], scale: set[int]) -> int | None:
+    return next((i for i in options if (root + i) % 12 in scale), None)
+
+
+def chord_pitch_classes(rn: str, key: str, mode: str, voicing: str) -> list[int]:
+    """The chord's pitch classes, most important first (root, third, fifth, ...)."""
+    tones = chord_tones(rn, key, mode)
+    intervals = list(tones.intervals)
+    scale = set(scale_pitch_classes(key, mode))
+    if voicing == "triads":
+        intervals = intervals[:3]
+    else:
+        if len(intervals) == 3:  # add the key's own seventh, major or minor
+            seventh = _in_key_interval(tones.root, (10, 11), scale)
+            if seventh is not None:
+                intervals.append(seventh)
+        if voicing == "extended" and len(intervals) == 4:
+            ninth = _in_key_interval(tones.root, (14,), scale)
+            if ninth is not None:
+                intervals.append(ninth)
+        intervals = intervals[:5]
+    pcs: list[int] = []
+    for i in intervals:
+        pc = (tones.root + i) % 12
+        if pc not in pcs:
+            pcs.append(pc)
+    return pcs
+
+
+def _candidates(pcs: list[int]):
+    options = [[p for p in range(LOW, HIGH + 1) if p % 12 == pc] for pc in pcs]
+    for combo in itertools.product(*options):
+        notes = sorted(combo)
+        if notes[-1] - notes[0] <= MAX_SPAN:
+            yield notes
+
+
+def _cost(notes: list[int], previous: list[int] | None) -> float:
+    centre = abs(sum(notes) / len(notes) - CENTER)
+    mud = 3 if notes[0] < 55 and notes[1] - notes[0] < 5 else 0  # close and low = muddy
+    if previous is None:
+        return centre + 0.2 * (notes[-1] - notes[0]) + mud
+    moved = sum(min(abs(n - p) for p in previous) for n in notes)
+    return moved + 0.3 * centre + mud
+
+
+def voice(pcs: list[int], previous: list[int] | None) -> list[int]:
+    """The voicing of `pcs` that moves least from `previous` (MIDI notes, low to high)."""
+    return min(_candidates(pcs), key=lambda notes: _cost(notes, previous))
+
+
+def _hits(rhythm: str, beats: float, swing: float, voicing: list[int]):
+    """(start, length, pitches) for one chord lasting `beats`."""
+    if rhythm == "sustain":
+        return [(0.0, beats, voicing)]
+    if rhythm == "pulse_quarters":
+        return [(float(b), 0.9, voicing) for b in range(int(beats))]
+    if rhythm == "stabs_offbeat":
+        return [(b + 0.5 + swing, 0.35, voicing) for b in range(int(beats))]
+    if rhythm == "arp_up":
+        hits = []
+        for i in range(int(beats * 2)):  # eighth notes up through the chord
+            late = swing if i % 2 else 0.0  # odd eighths are the off-beats
+            hits.append((i * 0.5 + late, 0.5, [voicing[i % len(voicing)]]))
+        return hits
+    raise ValueError(f"unknown chord rhythm '{rhythm}'")
+
+
+def chord_notes(
+    events: list[ChordEvent],
+    key: str,
+    mode: str,
+    voicing_style: str,
+    rhythm: str,
+    swing: float,
+    energy: float,
+    rng: random.Random,
+    previous: list[int] | None = None,
+) -> tuple[list[Note], list[int] | None]:
+    """Play the chord events. Returns the notes and the last voicing used, so the
+    next section can continue the voice leading."""
+    notes: list[Note] = []
+    base = BASE_VELOCITY[rhythm] * (0.8 + 0.3 * energy)
+    for event in events:
+        pcs = chord_pitch_classes(event.rn, key, mode, voicing_style)
+        previous = voice(pcs, previous)
+        for start, length, pitches in _hits(rhythm, event.beats, swing, previous):
+            accent = 6 if start == 0 else 0  # lean on the chord change
+            for pitch in pitches:
+                velocity = round(base) + accent + rng.randint(-HUMANIZE, HUMANIZE)
+                notes.append(
+                    Note(
+                        pitch=pitch,
+                        start=round(event.start + start, 4),
+                        length=length,
+                        velocity=max(1, min(127, velocity)),
+                    )
+                )
+    return notes, previous

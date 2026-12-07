@@ -10,9 +10,10 @@ backend: midi # midi for now; web, ableton, reaper come later
 out_dir: out # generated .mid and .wav files
 runs_log: runs/runs.jsonl # one JSON line per run
 
-# Path to a General MIDI SoundFont (.sf2) for realistic playback through FluidSynth.
-# Leave null to use pretty_midi's basic built-in synth (sine tones, no drums).
-soundfont: null
+# A General MIDI / GS SoundFont (.sf2) for realistic playback through FluidSynth.
+# If the file or FluidSynth is missing, Staccato falls back to a basic sine synth.
+# Set to null to always use the basic synth.
+soundfont: ~/SoundFonts/GeneralUser-GS.sf2
 
 prices_per_million: # USD per million tokens, for cost per song
   input: 0.0

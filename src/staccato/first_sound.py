@@ -6,17 +6,14 @@ and the realizer will produce these notes, and this file shows what they
 have to produce.
 """
 
-import shutil
-import subprocess
 import time
-import wave
 from pathlib import Path
 
-import numpy as np
 import pretty_midi
 
 from staccato.config import Settings
 from staccato.log import RunRecord, append_run, timed
+from staccato.session.audio import render_wav
 
 BPM = 80
 BEATS_PER_BAR = 4
@@ -78,25 +75,6 @@ def build_clip() -> pretty_midi.PrettyMIDI:
 
     pm.instruments.extend([keys, bass, drums])
     return pm
-
-
-def render_wav(midi_path: Path, wav_path: Path, soundfont: Path | None) -> str:
-    """Turn a .mid file into audio. Returns which renderer was used."""
-    if soundfont and soundfont.exists() and shutil.which("fluidsynth"):
-        cmd = ["fluidsynth", "-ni", str(soundfont), str(midi_path), "-F", str(wav_path)]
-        subprocess.run([*cmd, "-r", "44100"], check=True, capture_output=True)
-        return "fluidsynth"
-
-    # Fallback: pretty_midi's built-in synth. Sine tones only; drums are silent.
-    fs = 44100
-    audio = pretty_midi.PrettyMIDI(str(midi_path)).synthesize(fs=fs)
-    audio = audio / max(1e-9, float(np.abs(audio).max())) * 0.8
-    with wave.open(str(wav_path), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)  # 16-bit
-        w.setframerate(fs)
-        w.writeframes((audio * 32767).astype(np.int16).tobytes())
-    return "basic sine synth"
 
 
 def run(settings: Settings) -> tuple[Path, Path]:
