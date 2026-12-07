@@ -118,6 +118,18 @@ If the plan breaks a style rule on purpose, say where and why:
 
 `chord` counts from 1. An undeclared break is treated as a mistake.
 
+### What the verifiers check
+
+`uv run staccato validate` runs every rule. Hard rules can never be broken; style rules
+can, if declared as a deviation or waived in `request.waived_rules`.
+
+| Rule | Tier | Checks |
+|---|---|---|
+| `genre_fit` | hard | the drum, bass and chord patterns exist in the genre; tempo in its usual range (warning) |
+| `request_honoured` | hard | genre, key, mode, tempo and length match what the request pinned down |
+| `in_key` | style | every chord uses only notes of the key's scale |
+| `cadence` | style | the ending suits the genre: pop resolves to the tonic; house and lo-fi may instead end on a chord that leads back to the first (by a step, fourth or fifth) |
+
 ## Three plans to write
 
 Write one for each genre and save them in `examples/plans/good/` using the naming

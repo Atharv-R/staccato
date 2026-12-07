@@ -7,6 +7,7 @@ request's waived rules.
 
 import re
 
+from staccato.genres import load_genre
 from staccato.schema import ProducerNote, SongPlan
 from staccato.schema.models import ROMAN_PATTERN, PatchOp
 from staccato.theory import chord_tones, outside_key, parse_roman, spell_chord
@@ -93,3 +94,67 @@ def in_key(plan: SongPlan) -> list[Issue]:
                 )
             )
     return issues
+
+
+# Root movements that lead back convincingly: a step either way, or a fourth or fifth.
+LEADS_BACK = {1, 2, 5, 7, 10, 11}
+
+
+def is_tonic(rn: str) -> bool:
+    r = parse_roman(rn)
+    return r.degree == 1 and r.accidental == 0
+
+
+def leads_back(last: str, first: str, key: str, mode: str) -> bool:
+    """Whether the last chord's root moves to the first chord's root by a step or a
+    fourth/fifth, so the song can loop smoothly."""
+    move = chord_tones(first, key, mode).root - chord_tones(last, key, mode).root
+    return move % 12 in LEADS_BACK
+
+
+def cadence(plan: SongPlan) -> list[Issue]:
+    """The song ends the way its genre expects (the genre profile's `ending`):
+
+    cadence      it resolves home: the last chord is the tonic (I or i, any extension)
+    turnaround   the tonic, or a chord leading back to the first chord, so it can loop
+    either       the same as turnaround: a loop or a resolution are both fine
+    """
+    ending = load_genre(plan.genre).ending
+    last_section = plan.section(plan.form[-1])
+    last = last_section.chords[-1].rn
+    first = plan.section(plan.form[0]).chords[0].rn
+    if is_tonic(last):
+        return []
+    if ending != "cadence" and leads_back(last, first, plan.key, plan.mode):
+        return []
+
+    si = plan.sections.index(last_section)
+    ci = len(last_section.chords)
+    where = f"section '{last_section.name}', chord {ci}"
+    home = in_key_alternative("I" + parse_roman(last).ext, plan.key, plan.mode)
+    if ending == "cadence":
+        expected = f"a {plan.genre} song should resolve home to the tonic"
+    else:
+        expected = (
+            f"a {plan.genre} song should end on the tonic, or on a chord that leads back "
+            f"to its first chord, {first}, by a step or a fourth or fifth"
+        )
+    return [
+        Issue(
+            rule="cadence",
+            tier="style",
+            where=where,
+            message=f"the song ends on {last} ({_notes(last, plan.key, plan.mode)}); {expected}",
+            fix=ProducerNote(
+                message=(
+                    f"end on {home} ({_notes(home, plan.key, plan.mode)}), or keep {last} and "
+                    f"declare it in deviations (rule cadence, {where}) with the reason"
+                ),
+                patch=[
+                    PatchOp(op="replace", path=f"/sections/{si}/chords/{ci - 1}/rn", value=home)
+                ],
+            ),
+            section=last_section.name,
+            chord=ci,
+        )
+    ]

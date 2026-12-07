@@ -14,12 +14,13 @@ from collections.abc import Callable
 from staccato.schema import Deviation, SongPlan
 from staccato.verify.hard import genre_fit, request_honoured
 from staccato.verify.report import Issue, Report, Tier
-from staccato.verify.style import in_key
+from staccato.verify.style import cadence, in_key
 
 RULES: dict[str, tuple[Tier, Callable[[SongPlan], list[Issue]]]] = {
     "genre_fit": ("hard", genre_fit),
     "request_honoured": ("hard", request_honoured),
     "in_key": ("style", in_key),
+    "cadence": ("style", cadence),
 }
 
 

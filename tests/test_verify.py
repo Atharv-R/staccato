@@ -183,3 +183,67 @@ def test_report_lines_show_errors_with_their_fix_first():
     assert lines[0].startswith("✗ request_honoured (hard) at bpm")
     assert lines[1] == "    fix: set the tempo to 80 BPM"
     assert lines[2].startswith("✗ in_key (style)")
+
+
+# --- cadence (style) -------------------------------------------------------------------
+
+
+def _ending(section: str, last: str):
+    """Change the final chord of a section (the plan's last section)."""
+
+    def change(d):
+        next(s for s in d["sections"] if s["name"] == section)["chords"][-1]["rn"] = last
+
+    return change
+
+
+POP = "pop_c_major_bright_lights.json"  # outro IV V I
+HOUSE = "house_a_minor_after_hours.json"  # starts on i7, ends on iv7
+LOFI = RAINY  # starts on i7, outro ends on i7
+
+
+def test_pop_must_resolve_to_the_tonic():
+    [issue] = verify(_plan(POP, _ending("outro", "V"))).errors
+    assert (issue.rule, issue.section, issue.chord) == ("cadence", "outro", 3)
+    assert "resolve home" in issue.message
+    assert issue.fix.patch[0].value == "I"
+
+
+def test_any_tonic_ending_counts():
+    assert verify(_plan(POP, _ending("outro", "Imaj7"))).passed
+
+
+def test_house_may_end_on_a_chord_that_leads_back():
+    assert verify(_plan(HOUSE)).passed  # iv7 -> i7: up a fourth to the start
+
+
+def test_house_ending_that_does_not_lead_back():
+    # III (C) to the opening i7 (A) is a third: neither home nor a turnaround.
+    [issue] = verify(_plan(HOUSE, _ending("outro", "III"))).errors
+    assert issue.rule == "cadence" and "leads back to its first chord, i7" in issue.message
+
+
+@pytest.mark.parametrize(
+    "last, ok",
+    [("V7", True), ("VII", True), ("iv7", True), ("VImaj7", False), ("IIImaj7", False)],
+)
+def test_lofi_accepts_a_loop_or_a_resolution(last, ok):
+    broken = verify(_plan(LOFI, _ending("outro", last))).rules_broken()
+    assert ("cadence" not in broken) == ok  # V7 also breaks in_key here: that is separate
+
+
+def test_cadence_fix_keeps_a_seventh_that_fits():
+    [issue] = verify(_plan(LOFI, _ending("outro", "VImaj7"))).errors
+    assert issue.fix.patch[0].value == "i7"  # imaj7 would leave the key
+
+
+def test_declared_open_ending_is_accepted():
+    def open_ending(d):
+        _ending("outro", "V")(d)
+        d["deviations"] = [
+            {"rule": "cadence", "section": "outro", "chord": 3,
+             "what": "ends on V", "why": "leaves it hanging, like a question"}
+        ]  # fmt: skip
+
+    report = verify(_plan(POP, open_ending))
+    assert report.passed and report.accepted[0].rule == "cadence"

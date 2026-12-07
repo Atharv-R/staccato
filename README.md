@@ -5,8 +5,8 @@ sad but hopeful") into a music-theory-checked, multi-track MIDI song, built thro
 DAW-neutral MCP session server.
 
 Status: Foundation and contract blocks done. Music engine in progress: theory core and
-realizer done; verifiers in progress (genre_fit, request_honoured, in_key). Next: the
-cadence, voice leading and melody rules.
+realizer done; verifiers in progress (genre_fit, request_honoured, in_key, cadence).
+Next: the voice leading and melody rules.
 
 ## Setup
 
