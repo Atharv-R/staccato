@@ -50,6 +50,57 @@ def _validate(files: list[str]) -> int:
     return failed
 
 
+def _slug(title: str) -> str:
+    words = "".join(ch if ch.isalnum() else " " for ch in title.lower()).split()
+    return "_".join(words) or "song"
+
+
+def _make(request: str, settings, how: str | None) -> int:
+    """Request -> plan -> song. Returns 0 when the plan passed every rule."""
+    from staccato.brain.planner import make_plan
+    from staccato.play import open_result, play
+
+    print(f"Planning with {settings.model} (up to {settings.max_retries + 1} tries)...")
+
+    def progress(n: int, problems: list[str]) -> None:
+        if not problems:
+            print(f"  try {n}: passed every rule")
+            return
+        print(f"  try {n}: {len(problems)} problem(s)")
+        for p in problems[:3]:
+            print(f"    - {p[:150]}")
+        if len(problems) > 3:
+            print(f"    - ...and {len(problems) - 3} more")
+
+    result = make_plan(request, settings, progress=progress)
+    record = result.record
+    seconds, tokens = record.latency_s, record.tokens_in + record.tokens_out
+    print(f"  {seconds:.0f}s, {tokens} tokens, ${record.cost_usd:.4f}, run {record.run_id}")
+    if result.plan is None:
+        print("✗ no usable plan: every try failed the schema")
+        return 1
+
+    plans = settings.out_dir / "plans"
+    plans.mkdir(parents=True, exist_ok=True)
+    stem = _slug(result.plan.title) + ("" if result.passed else ".failed")
+    path, n = plans / f"{stem}.json", 2
+    while path.exists():
+        path, n = plans / f"{stem}-{n}.json", n + 1
+    path.write_text(result.plan.model_dump_json(indent=2, exclude_defaults=True) + "\n")
+
+    if not result.passed:
+        print(f"✗ the plan still breaks a rule after every try; saved to {path}")
+        for line in result.report.lines():
+            print(f"    {line}")
+        return 1
+    note = " (after applying the verifiers' fixes)" if record.repaired else ""
+    print(f"✓ plan passed every rule{note}: {path}")
+    midi = play(path, settings, log=False)
+    if how:
+        open_result(midi, how)
+    return 0
+
+
 def _write_schema(out: str) -> None:
     from staccato.schema import json_schema_text
 
@@ -79,6 +130,15 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     sub.add_parser("serve", help="run the MCP server on stdio, for MCP clients")
+    mk = sub.add_parser("make", help="write a song from a request in plain English")
+    mk.add_argument("request", help='what you want, e.g. "lo-fi beat in D minor, 80 BPM"')
+    mk.add_argument(
+        "--open",
+        nargs="?",
+        const="garageband",
+        choices=["garageband", "audio"],
+        help="afterwards, open the .mid in GarageBand (default) or the .wav in QuickTime",
+    )
 
     args = parser.parse_args(argv)
 
@@ -90,6 +150,12 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(1 if _validate(args.files) else 0)
     elif args.command == "schema":
         _write_schema(args.out)
+    elif args.command == "make":
+        try:
+            sys.exit(_make(args.request, load_settings(args.config), args.open))
+        except (RuntimeError, ValueError) as e:
+            print(f"✗ {e}")
+            sys.exit(1)
     elif args.command == "serve":
         from staccato.studio.server import build_server
         from staccato.studio.studio import Studio

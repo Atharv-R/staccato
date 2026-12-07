@@ -13,12 +13,12 @@ from staccato.studio.backend import MidiFileBackend
 from staccato.verify import verify
 
 
-def play(plan_path: str | Path, settings: Settings) -> Path:
+def play(plan_path: str | Path, settings: Settings, log: bool = True) -> Path:
     """Returns the path of the written .mid file.
 
     Raises if the plan is malformed or does not fit its genre, since neither can be
     played. Any other verifier problem is printed, and the song is played anyway so
-    you can hear it.
+    you can hear it. `log=False` skips the run log, for callers that log their own run.
     """
     plan_path = Path(plan_path)
     start = time.perf_counter()
@@ -33,7 +33,8 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
     errors = [i for i in report.errors if i.rule == "genre_fit"]
     if errors:
         record.error = "; ".join(str(e) for e in errors)
-        append_run(record, settings.runs_log)
+        if log:
+            append_run(record, settings.runs_log)
         raise ValueError(f"{plan_path} does not fit its genre:\n" + "\n".join(map(str, errors)))
 
     with timed(record, "realize"):
@@ -47,7 +48,8 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
 
     record.latency_s = round(time.perf_counter() - start, 4)
     record.passed = report.passed
-    append_run(record, settings.runs_log)
+    if log:
+        append_run(record, settings.runs_log)
 
     minutes, seconds = divmod(round(session.seconds), 60)
     print(f"'{session.title}': {plan.total_bars} bars at {plan.bpm} BPM, {minutes}:{seconds:02d}")
@@ -66,7 +68,8 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
     print(f"MIDI:    {midi_path}")
     print(f"Audio:   {written['audio']}  ({backend.renderer})")
     print(f"Session: {written['session']}")
-    print(f"Done in {record.latency_s:.2f}s, logged as run {record.run_id}")
+    logged = f", logged as run {record.run_id}" if log else ""
+    print(f"Done in {record.latency_s:.2f}s{logged}")
     return midi_path
 
 

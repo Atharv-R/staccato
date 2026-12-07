@@ -1,0 +1,183 @@
+"""The planner, driven by a scripted fake model: no real LLM is ever called here."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from staccato.brain import planner
+from staccato.brain.llm import Completion, OpenAICompatible, read_env_file
+from staccato.brain.planner import make_plan
+from staccato.brain.prompt import system_prompt
+from staccato.brain.request import explicit_asks
+from staccato.cli import main
+from staccato.config import Settings
+from staccato.log import read_runs
+
+GOOD = Path(__file__).parent.parent / "examples" / "plans" / "good"
+RAINY = json.loads((GOOD / "lofi_d_minor_rainy_window.json").read_text())
+REQUEST = "lo-fi beat in D minor, 80 BPM, sad but hopeful"
+
+
+class ScriptedModel:
+    """Replies with the given texts in order, and remembers what it was sent."""
+
+    name = "fake/scripted"
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.sent: list[list[dict]] = []
+
+    def complete(self, messages, schema):
+        self.sent.append([dict(m) for m in messages])
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return Completion(reply, tokens_in=100, tokens_out=50)
+
+
+def plan_text(**changes) -> str:
+    data = json.loads(json.dumps(RAINY))
+    data.update(changes)
+    return json.dumps(data)
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return Settings(out_dir=tmp_path / "out", runs_log=tmp_path / "runs.jsonl", max_retries=3)
+
+
+# --- reading the request ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, asks",
+    [
+        (REQUEST, {"genre": "lofi", "key": "D", "mode": "minor", "bpm": 80}),
+        ("chill house in E flat major", {"genre": "house", "key": "Eb", "mode": "major"}),
+        (
+            "pop song in F# minor, 32 bars",
+            {"genre": "pop", "key": "F#", "mode": "minor", "length_bars": 32},
+        ),  # fmt: skip
+        ("pop with a house beat", {}),  # two genres: the model decides
+        ("a minor change to a sad song", {}),  # lowercase "a" is a word, not a key
+        ("techno at 300 bpm", {}),  # outside 40-200: not a tempo we can play
+    ],
+)
+def test_explicit_asks(text, asks):
+    assert explicit_asks(text) == asks
+
+
+# --- the prompt ---------------------------------------------------------------------------
+
+
+def test_system_prompt_has_the_menus_and_a_matching_example():
+    prompt = system_prompt("house")
+    assert "octave_pump" in prompt and "boom_bap" in prompt  # every genre's menu
+    assert '"genre": "house"' in prompt  # the example is a house plan
+    assert "Three plans to write" not in prompt  # the guide's homework is left out
+
+
+# --- the loop ---------------------------------------------------------------------------------
+
+
+def test_passes_first_time(settings):
+    model = ScriptedModel(plan_text())
+    result = make_plan(REQUEST, settings, model)
+    assert result.passed and result.record.retries == 0
+    assert result.plan.request.text == REQUEST
+    [run] = read_runs(settings.runs_log)
+    assert run.passed and run.model == "fake/scripted" and run.tokens_in == 100
+    assert run.issues_by_try == [[]] and "try_1" in run.step_latency_s
+
+
+def test_retries_with_the_exact_problems(settings):
+    model = ScriptedModel("not json at all", plan_text(form=["intro", "a", "bridge"]), plan_text())
+    result = make_plan(REQUEST, settings, model)
+    assert result.passed and result.record.retries == 2
+    stages = [[i["stage"] for i in issues] for issues in result.record.issues_by_try]
+    assert stages == [["json"], ["schema", "schema"], []]
+    second_feedback = model.sent[2][-1]["content"]  # what the model was told after try 2
+    assert "form uses sections that are not defined: bridge" in second_feedback
+    assert second_feedback.startswith("The plan has 2 problem(s)")
+
+
+def test_the_model_cannot_move_the_goalposts(settings):
+    # The model claims the request asked for 95 BPM, to match its plan. It did not.
+    sneaky = json.loads(plan_text(bpm=95))
+    sneaky["request"]["bpm"] = 95
+    model = ScriptedModel(json.dumps(sneaky), plan_text())
+    result = make_plan(REQUEST, settings, model)
+    first = result.record.issues_by_try[0]
+    assert [i["rule"] for i in first] == ["request_honoured"]
+    assert result.passed and result.plan.bpm == 80
+
+
+def test_repair_applies_the_fixes_when_retries_run_out(settings):
+    settings.max_retries = 1
+    model = ScriptedModel(plan_text(bpm=95), plan_text(bpm=95))
+    result = make_plan(REQUEST, settings, model)
+    assert result.passed and result.record.repaired and result.plan.bpm == 80
+
+
+def test_gives_up_after_the_last_try(settings):
+    settings.max_retries = 1
+    model = ScriptedModel("{}", "{}")
+    result = make_plan(REQUEST, settings, model)
+    assert not result.passed and result.plan is None
+    assert len(result.record.issues_by_try) == 2
+    assert not read_runs(settings.runs_log)[0].passed
+
+
+def test_an_unreachable_model_is_logged_and_raised(settings):
+    model = ScriptedModel(RuntimeError("could not reach the model"))
+    with pytest.raises(RuntimeError, match="could not reach"):
+        make_plan(REQUEST, settings, model)
+    assert read_runs(settings.runs_log)[0].error == "could not reach the model"
+
+
+# --- the model client -------------------------------------------------------------------------
+
+
+def test_model_names_need_a_known_provider():
+    with pytest.raises(ValueError, match="provider/model"):
+        OpenAICompatible("qwen3.5:9b")
+
+
+def test_hosted_providers_need_a_key(tmp_path, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
+        OpenAICompatible("groq/some-model", env_file=tmp_path / ".env")
+    (tmp_path / ".env").write_text("# keys\nGROQ_API_KEY='abc123'\n")
+    assert read_env_file(tmp_path / ".env") == {"GROQ_API_KEY": "abc123"}
+    assert OpenAICompatible("groq/some-model", env_file=tmp_path / ".env").api_key == "abc123"
+
+
+def test_request_body_asks_for_the_schema():
+    body = OpenAICompatible("ollama/qwen3.5:9b").body([{"role": "user", "content": "x"}], {})
+    assert body["model"] == "qwen3.5:9b" and body["reasoning_effort"] == "none"
+    assert body["response_format"]["type"] == "json_schema"
+
+
+def test_unreachable_ollama_says_how_to_start_it():
+    model = OpenAICompatible("ollama/qwen3.5:9b", timeout_s=2)
+    model.base_url = "http://127.0.0.1:9/v1"  # nothing listens here
+    with pytest.raises(RuntimeError, match="brew services start ollama"):
+        model.complete([{"role": "user", "content": "x"}], {})
+
+
+# --- staccato make --------------------------------------------------------------------------
+
+
+def test_make_command_writes_the_plan_and_the_song(tmp_path, monkeypatch, capsys):
+    config = tmp_path / "config.yaml"
+    config.write_text(f"out_dir: {tmp_path / 'out'}\nruns_log: {tmp_path / 'runs.jsonl'}\n")
+    monkeypatch.setattr(planner, "model_for", lambda settings: ScriptedModel(plan_text()))
+    with pytest.raises(SystemExit) as done:
+        main(["--config", str(config), "make", REQUEST])
+    assert done.value.code == 0
+    out = capsys.readouterr().out
+    assert "try 1: passed every rule" in out and "✓ plan passed every rule" in out
+    assert (tmp_path / "out" / "plans" / "rainy_window.json").exists()
+    assert (tmp_path / "out" / "rainy_window.mid").exists()
+    assert len(read_runs(tmp_path / "runs.jsonl")) == 1  # the make run, not a second play run

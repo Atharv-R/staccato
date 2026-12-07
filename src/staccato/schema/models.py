@@ -238,7 +238,10 @@ class SongPlan(Strict):
 
         repeated = sorted({n for n in names if names.count(n) > 1})
         if repeated:
-            problems.append(f"section names must be unique; repeated: {', '.join(repeated)}")
+            problems.append(
+                f"section names must be unique; repeated: {', '.join(repeated)}. Define each "
+                "section once and list its name in `form` every time it plays"
+            )
 
         unknown = [n for n in self.form if n not in by_name]
         if unknown:

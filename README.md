@@ -5,8 +5,8 @@ sad but hopeful") into a music-theory-checked, multi-track MIDI song, built thro
 DAW-neutral MCP session server.
 
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
-rules) and Studio (backends, session editing, MCP server) blocks done. Next: the Brain
-block, the LLM planner that writes song plans from a request.
+rules) and Studio (backends, session editing, MCP server) blocks done. Brain block in
+progress: the planner writes plans from a request with a local model. Next: the eval.
 
 ## Setup
 
@@ -15,6 +15,8 @@ Requires [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync                                    # install dependencies into .venv
 uv run staccato first-sound                # write out/first_sound.mid and .wav
+uv run staccato make "lo-fi beat in D minor, 80 BPM, sad but hopeful" --open audio
+                                           # request -> plan -> song (needs a model, below)
 uv run staccato validate examples/plans/good/*.json   # check song plans against every rule
 uv run staccato play examples/plans/good/pop_e_major_hopecore.json --open
                                            # realize a plan, open it in GarageBand
@@ -34,6 +36,25 @@ built-in synth (sine tones, no drums). You can also open any `.mid` in GarageBan
 Every part of Staccato works from one document, the song plan: key, tempo, sections,
 chords as Roman numerals, a groove and instrument for each part, a melody idea in scale
 degrees, and any rules broken on purpose. See `docs/writing-a-plan.md`.
+
+## The planner
+
+`staccato make` sends the request to the model named in `config.yaml`, checks the plan it
+writes against the schema and every rule, and sends back the exact problems until it
+passes (up to `max_retries` more tries). If retries run out and every remaining problem
+has an automatic fix, the fixes are applied. Each run is logged in `runs/runs.jsonl`:
+problems per try, tokens, cost and time. Explicit asks in the request (tempo, key,
+genre, length) are read by code, so the model cannot change what was asked for.
+
+The default model runs locally and free through [Ollama](https://ollama.com):
+
+```sh
+brew install ollama && brew services start ollama
+ollama pull qwen3.5:9b        # about 7 GB, in ~/.ollama/models; `ollama rm` removes it
+```
+
+Hosted models use the same OpenAI-style API: set `model:` to `groq/...`, `gemini/...` or
+`openrouter/...` and put the key in `.env` (for example `GROQ_API_KEY=...`).
 
 ## The MCP server
 
@@ -71,6 +92,7 @@ src/staccato/
   session/               the DAW-neutral session model, MIDI and audio writers
   verify/                the rules: hard (genre, request) and style (key, cadence, ...)
   studio/                backends, the Studio (edits, undo, export), the MCP server
+  brain/                 the planner: model client, request reader, prompt, retry loop
   play.py                `staccato play`: realize, verify, write, open
   first_sound.py         test loop: 4 bars in D minor
   cli.py                 the `staccato` command

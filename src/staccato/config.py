@@ -22,8 +22,10 @@ class Settings(BaseModel):
     # A typo in config.yaml should be an error, not a silently ignored key.
     model_config = ConfigDict(extra="forbid")
 
-    model: str = "ollama/qwen3:8b"
+    model: str = "ollama/qwen3.5:9b"
     temperature: float = Field(0.7, ge=0, le=2)
+    reasoning_effort: Literal["none", "low", "medium", "high"] | None = "none"
+    llm_timeout_s: float = Field(300, gt=0)
     max_retries: int = Field(3, ge=0, le=10)
     seed: int = 7
     backend: Literal["midi"] = "midi"
