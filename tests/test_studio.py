@@ -1,0 +1,180 @@
+from pathlib import Path
+
+import pretty_midi
+import pytest
+from pydantic import ValidationError
+
+from staccato.config import Settings
+from staccato.studio import MidiFileBackend, Studio
+
+PLANS = Path(__file__).parent.parent / "examples" / "plans" / "good"
+RAINY = PLANS / "lofi_d_minor_rainy_window.json"
+POP = PLANS / "pop_c_major_bright_lights.json"
+
+
+class RecordingBackend:
+    """A stand-in DAW that remembers every call the Studio makes."""
+
+    name = "recording"
+
+    def __init__(self):
+        self.calls = []
+
+    def load(self, session):
+        self.calls.append(("load", len(session.tracks)))
+
+    def update_clip(self, track, clip):
+        self.calls.append(("update_clip", track, clip.name))
+
+    def update_mix(self, track, mix):
+        self.calls.append(("update_mix", track, mix.volume))
+
+    def set_tempo(self, bpm):
+        self.calls.append(("set_tempo", bpm))
+
+    def save(self):
+        return {}
+
+
+@pytest.fixture
+def studio(tmp_path):
+    return Studio(Settings(out_dir=tmp_path, runs_log=tmp_path / "runs.jsonl"))
+
+
+@pytest.fixture
+def recording(tmp_path):
+    backend = RecordingBackend()
+    return Studio(Settings(out_dir=tmp_path), backend_for=lambda _: backend), backend
+
+
+def _notes(studio, song, track, clip):
+    return [n.model_dump() for n in studio.clip(song, track, clip).notes]
+
+
+# --- opening -----------------------------------------------------------------------------
+
+
+def test_open_plan_realizes_it(studio):
+    song = studio.open_plan(RAINY)
+    assert song.id == "lofi_d_minor_rainy_window"
+    assert [t.name for t in song.session.tracks] == ["drums", "bass", "chords", "melody"]
+    assert studio.verify(song.id).passed
+
+
+def test_opening_twice_gives_a_new_id(studio):
+    assert studio.open_plan(RAINY).id != studio.open_plan(RAINY).id
+
+
+@pytest.mark.parametrize(
+    "path, error",
+    [("notes.txt", ValueError), ("missing.json", FileNotFoundError)],
+)
+def test_open_plan_rejects_what_is_not_a_plan(studio, path, error):
+    with pytest.raises(error):
+        studio.open_plan(path)
+
+
+def test_lookups_name_what_exists(studio):
+    song = studio.open_plan(RAINY).id
+    with pytest.raises(ValueError, match="tracks: drums, bass, chords, melody"):
+        studio.track(song, "guitar")
+    with pytest.raises(ValueError, match="clips: 02_a, 03_a, 04_outro"):
+        studio.clip(song, "melody", "01_intro")  # the intro mutes the melody
+
+
+# --- editing ---------------------------------------------------------------------------------
+
+
+def test_set_clip_notes_replaces_and_checks(studio):
+    song = studio.open_plan(POP).id
+    notes = _notes(studio, song, "melody", "02_verse")
+    notes[0]["pitch"] = 65  # F4 over A minor's E: a clash
+    report = studio.set_clip_notes(song, "melody", "02_verse", list(reversed(notes)))
+    assert report.rules_broken() == {"melody_harmony"}
+    edited = studio.clip(song, "melody", "02_verse").notes
+    assert edited[0].pitch == 65 and edited == sorted(edited, key=lambda n: (n.start, n.pitch))
+
+
+def test_a_note_outside_the_clip_is_refused_and_nothing_changes(studio):
+    song = studio.open_plan(RAINY).id
+    before = _notes(studio, song, "melody", "02_a")
+    late = dict(before[0], start=40)  # the clip is 32 beats
+    with pytest.raises(ValueError, match="after the end of 02_a"):
+        studio.set_clip_notes(song, "melody", "02_a", [late])
+    assert _notes(studio, song, "melody", "02_a") == before
+    assert not studio.song(song).history
+
+
+def test_set_mix_updates_plan_and_session(studio):
+    song = studio.open_plan(RAINY).id
+    mix = studio.set_mix(song, "drums", volume=0.5)
+    assert mix.volume == 0.5 and mix.reverb == studio.song(song).plan.parts.drums.mix.reverb
+    assert studio.song(song).plan.parts.drums.mix.volume == 0.5
+    assert studio.track(song, "drums").mix.volume == 0.5
+    with pytest.raises(ValidationError):
+        studio.set_mix(song, "drums", pan=3)
+    assert studio.track(song, "drums").mix.pan == mix.pan
+
+
+def test_set_tempo_is_checked_against_the_request(studio):
+    song = studio.open_plan(RAINY).id  # the request asked for 80 BPM
+    report = studio.set_tempo(song, 90)
+    assert report.rules_broken() == {"request_honoured"}
+    assert report.errors[0].fix.patch[0].value == 80
+    assert studio.song(song).plan.bpm == 90 and studio.song(song).session.bpm == 90
+    with pytest.raises(ValidationError):
+        studio.set_tempo(song, 300)
+    assert studio.song(song).plan.bpm == 90
+
+
+def test_undo_walks_back_each_edit(studio):
+    song = studio.open_plan(RAINY).id
+    original = studio.song(song).session.model_copy(deep=True)
+    studio.set_tempo(song, 85)
+    studio.set_mix(song, "bass", volume=0.3)
+    assert studio.undo(song) == "mix of bass"
+    assert studio.undo(song) == "tempo"
+    assert studio.song(song).session == original and studio.song(song).plan.bpm == 80
+    with pytest.raises(ValueError, match="nothing to undo"):
+        studio.undo(song)
+
+
+def test_the_backend_hears_every_edit(recording):
+    studio, backend = recording
+    song = studio.open_plan(RAINY).id
+    studio.set_clip_notes(song, "melody", "02_a", _notes(studio, song, "melody", "02_a"))
+    studio.set_mix(song, "chords", volume=0.6)
+    studio.set_tempo(song, 80)
+    studio.undo(song)
+    assert backend.calls == [
+        ("load", 4),
+        ("update_clip", "melody", "02_a"),
+        ("update_mix", "chords", 0.6),
+        ("set_tempo", 80),
+        ("load", 4),  # undo rebuilds the song
+    ]
+
+
+# --- the MIDI file backend -------------------------------------------------------------
+
+
+def test_export_writes_the_edited_song(studio):
+    song = studio.open_plan(RAINY).id
+    studio.set_tempo(song, 84)
+    studio.set_clip_notes(
+        song, "melody", "02_a", [{"pitch": 74, "start": 0, "length": 2, "velocity": 90}]
+    )
+    written = studio.export(song)
+    assert set(written) == {"midi", "session", "audio"} and all(
+        p.exists() for p in written.values()
+    )
+    pm = pretty_midi.PrettyMIDI(str(written["midi"]))
+    assert pm.get_tempo_changes()[1][0] == pytest.approx(84, abs=0.01)  # stored in microseconds
+    vibraphone = 11
+    melody = next(i for i in pm.instruments if i.program == vibraphone)
+    assert 74 in {n.pitch for n in melody.notes}
+
+
+def test_midi_backend_needs_a_session_first(tmp_path):
+    with pytest.raises(RuntimeError, match="nothing loaded"):
+        MidiFileBackend(tmp_path / "x").save()

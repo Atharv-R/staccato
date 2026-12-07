@@ -9,8 +9,7 @@ from staccato.config import Settings
 from staccato.log import RunRecord, append_run, timed
 from staccato.realize import PART_REALIZERS, realize
 from staccato.schema import load_plan
-from staccato.session.audio import render_wav
-from staccato.session.midi_file import write_midi
+from staccato.studio.backend import MidiFileBackend
 from staccato.verify import verify
 
 
@@ -40,12 +39,11 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
     with timed(record, "realize"):
         session = realize(plan, seed=settings.seed)
 
-    out = settings.out_dir / plan_path.stem
+    backend = MidiFileBackend(settings.out_dir / plan_path.stem, settings.soundfont)
     with timed(record, "write"):
-        midi_path = write_midi(session, out.with_suffix(".mid"))
-        out.with_suffix(".session.json").write_text(session.model_dump_json(indent=1))
-    with timed(record, "render"):
-        renderer = render_wav(midi_path, out.with_suffix(".wav"), settings.soundfont)
+        backend.load(session)
+        written = backend.save()
+    midi_path = written["midi"]
 
     record.latency_s = round(time.perf_counter() - start, 4)
     record.passed = report.passed
@@ -66,8 +64,8 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
     for line in report.lines():
         print(f"  {line}")
     print(f"MIDI:    {midi_path}")
-    print(f"Audio:   {out.with_suffix('.wav')}  ({renderer})")
-    print(f"Session: {out.with_suffix('.session.json')}")
+    print(f"Audio:   {written['audio']}  ({backend.renderer})")
+    print(f"Session: {written['session']}")
     print(f"Done in {record.latency_s:.2f}s, logged as run {record.run_id}")
     return midi_path
 

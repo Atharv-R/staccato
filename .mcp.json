@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "staccato": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "staccato", "serve"]
+    }
+  }
+}

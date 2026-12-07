@@ -78,6 +78,8 @@ def main(argv: list[str] | None = None) -> None:
         help="afterwards, open the .mid in GarageBand (default) or the .wav in QuickTime",
     )
 
+    sub.add_parser("serve", help="run the MCP server on stdio, for MCP clients")
+
     args = parser.parse_args(argv)
 
     if args.command == "first-sound":
@@ -88,6 +90,11 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(1 if _validate(args.files) else 0)
     elif args.command == "schema":
         _write_schema(args.out)
+    elif args.command == "serve":
+        from staccato.studio.server import build_server
+        from staccato.studio.studio import Studio
+
+        build_server(Studio(load_settings(args.config))).run("stdio")
     elif args.command == "play":
         from staccato.play import open_result, play
 

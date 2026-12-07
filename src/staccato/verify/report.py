@@ -76,3 +76,22 @@ class Report(BaseModel):
             out.append(f"• {issue}")
             out.append(f"    on purpose: {issue.reason}")
         return out
+
+    def summary(self) -> dict:
+        """The report as plain JSON, for tool results and logs."""
+
+        def short(issue: Issue) -> dict:
+            out = {"rule": issue.rule, "tier": issue.tier, "where": issue.where}
+            out["message"] = issue.message
+            if issue.fix:
+                out["fix"] = issue.fix.model_dump(mode="json")
+            if issue.reason:
+                out["on_purpose"] = issue.reason
+            return out
+
+        return {
+            "passed": self.passed,
+            "errors": [short(i) for i in self.errors],
+            "warnings": [short(i) for i in self.warnings],
+            "accepted": [short(i) for i in self.accepted],
+        }
