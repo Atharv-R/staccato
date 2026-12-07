@@ -4,8 +4,9 @@
 # caught_by: schema   -> the plan is malformed; loading it must fail (tested now)
 # caught_by: genre_check -> well-formed, but uses patterns its genre does not define
 #                        (`staccato validate` catches it now)
-# caught_by: verifier -> the plan is well-formed but musically wrong; the theory
-#                        verifiers must flag it with this rule (tested once they exist)
+# caught_by: verifier -> the plan is well-formed but musically wrong; the verifiers
+#                        must flag it as an error under this rule (tested once that
+#                        rule is built)
 
 chords_dont_fit.json:
   based_on: lofi_d_minor_rainy_window.json

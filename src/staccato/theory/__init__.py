@@ -12,6 +12,7 @@ from staccato.theory.core import (
     pitch_class,
     prefers_flats,
     scale_pitch_classes,
+    spell_chord,
     tonic_midi,
 )
 
@@ -27,5 +28,6 @@ __all__ = [
     "pitch_class",
     "prefers_flats",
     "scale_pitch_classes",
+    "spell_chord",
     "tonic_midi",
 ]

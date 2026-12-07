@@ -195,6 +195,33 @@ def chord_tones(rn: str, tonic: str, mode: Mode) -> ChordTones:
     return ChordTones(degree_pc(tonic, mode, r.degree, r.accidental), chord_intervals(r))
 
 
+# Letters above the root for each interval: thirds are 2 letters up, fifths 4, ...
+INTERVAL_LETTERS = {
+    0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 4, 9: 5, 10: 6, 11: 6,
+    13: 1, 14: 1, 15: 1, 17: 3, 18: 3, 20: 5, 21: 5,
+}  # fmt: skip
+LETTERS = "CDEFGAB"
+
+
+def spell_chord(rn: str, tonic: str, mode: Mode) -> list[str]:
+    """The chord's notes with proper letter names, stacked in thirds from the root.
+
+    V7 in D minor -> ['A', 'C#', 'E', 'G'] (not Db: a third above A is a C of some kind).
+    """
+    r = parse_roman(rn)
+    tones = chord_tones(rn, tonic, mode)
+    root_letter = LETTERS.index(tonic[0]) + r.degree - 1
+    names = []
+    for interval in tones.intervals:
+        # In a diminished seventh chord, 9 semitones is a double-flat seventh, not a sixth.
+        diminished_seventh = interval == 9 and 6 in tones.intervals[:3]
+        offset = 6 if diminished_seventh else INTERVAL_LETTERS[interval]
+        letter = LETTERS[(root_letter + offset) % 7]
+        shift = ((tones.root + interval) % 12 - LETTER_PC[letter] + 6) % 12 - 6
+        names.append(letter + ("#" * shift if shift > 0 else "b" * -shift))
+    return names
+
+
 def outside_key(pitch_classes, tonic: str, mode: Mode) -> list[int]:
     """The pitch classes not in the key's scale, in the order given."""
     scale = set(scale_pitch_classes(tonic, mode))

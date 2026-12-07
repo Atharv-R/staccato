@@ -5,7 +5,7 @@ rhythm the genre does not define. Warnings are unusual but allowed, such as a te
 outside the genre's usual range. A tempo the request asked for is never a warning:
 the request wins.
 
-This becomes one of the hard rules when the theory verifiers are built.
+The verifiers report these under the hard rule `genre_fit`.
 """
 
 from dataclasses import dataclass

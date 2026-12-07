@@ -20,6 +20,7 @@ from staccato.theory import (
     pitch_class,
     prefers_flats,
     scale_pitch_classes,
+    spell_chord,
 )
 from staccato.theory.core import ROMAN_RE
 
@@ -121,6 +122,28 @@ def test_degree_midi_counts_up_from_the_tonic():
 def test_chords_match_music21(rn, tonic, mode, symbol):
     expected = m21_pcs(harmony.ChordSymbol(symbol).pitches)
     assert list(chord_tones(rn, tonic, mode).pitch_classes) == expected
+
+
+@pytest.mark.parametrize(
+    "rn, tonic, mode, symbol",
+    [
+        ("V7", "D", "minor", "A7"),
+        ("VImaj7", "D", "minor", "B-maj7"),
+        ("bII", "D", "minor", "E-"),
+        ("iiø7", "A", "minor", "Bm7b5"),
+        ("viio7", "C", "major", "Bdim7"),
+        ("I+", "C", "major", "Caug"),
+        ("Isus4", "C", "major", "Csus4"),
+        ("I6", "C", "major", "C6"),
+        ("V13", "C", "major", "G13"),
+        ("V7", "F#", "major", "C#7"),
+        ("IV", "Gb", "major", "C-"),
+        ("i9", "A", "minor", "Am9"),
+    ],
+)
+def test_chord_spelling_matches_music21(rn, tonic, mode, symbol):
+    expected = [p.name.replace("-", "b") for p in harmony.ChordSymbol(symbol).pitches]
+    assert spell_chord(rn, tonic, mode) == expected
 
 
 def test_chords_music21_cannot_name():

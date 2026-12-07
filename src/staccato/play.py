@@ -6,16 +6,21 @@ import time
 from pathlib import Path
 
 from staccato.config import Settings
-from staccato.genres.check import check_against_genre
 from staccato.log import RunRecord, append_run, timed
 from staccato.realize import PART_REALIZERS, realize
 from staccato.schema import load_plan
 from staccato.session.audio import render_wav
 from staccato.session.midi_file import write_midi
+from staccato.verify import verify
 
 
 def play(plan_path: str | Path, settings: Settings) -> Path:
-    """Returns the path of the written .mid file. Raises if the plan is invalid."""
+    """Returns the path of the written .mid file.
+
+    Raises if the plan is malformed or does not fit its genre, since neither can be
+    played. Any other verifier problem is printed, and the song is played anyway so
+    you can hear it.
+    """
     plan_path = Path(plan_path)
     start = time.perf_counter()
     record = RunRecord(prompt=f"play {plan_path}", model="none")
@@ -23,7 +28,10 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
     with timed(record, "load"):
         plan = load_plan(plan_path)
         record.plan = plan.model_dump(mode="json")
-        errors = [i for i in check_against_genre(plan) if i.level == "error"]
+    with timed(record, "verify"):
+        report = verify(plan)
+        record.issues_by_try = [[i.model_dump(mode="json") for i in report.issues]]
+    errors = [i for i in report.errors if i.rule == "genre_fit"]
     if errors:
         record.error = "; ".join(str(e) for e in errors)
         append_run(record, settings.runs_log)
@@ -40,7 +48,7 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
         renderer = render_wav(midi_path, out.with_suffix(".wav"), settings.soundfont)
 
     record.latency_s = round(time.perf_counter() - start, 4)
-    record.passed = True
+    record.passed = report.passed
     append_run(record, settings.runs_log)
 
     minutes, seconds = divmod(round(session.seconds), 60)
@@ -53,6 +61,10 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
     waiting = [r for r in plan.parts.active() if r not in PART_REALIZERS]
     if waiting:
         print(f"  not realized yet: {', '.join(waiting)}")
+    if report.errors:
+        print(f"The plan has {len(report.errors)} problem(s); played anyway so you can hear:")
+    for line in report.lines():
+        print(f"  {line}")
     print(f"MIDI:    {midi_path}")
     print(f"Audio:   {out.with_suffix('.wav')}  ({renderer})")
     print(f"Session: {out.with_suffix('.session.json')}")

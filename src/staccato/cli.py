@@ -10,12 +10,13 @@ from staccato.config import load_settings
 
 
 def _validate(files: list[str]) -> int:
-    """Check song plan files: shape first, then fit with the genre.
+    """Check song plan files: their shape, then every verifier rule.
 
-    Returns the number of files that failed. Warnings are shown but do not fail.
+    Returns the number of files that failed. Warnings and declared deviations are shown
+    but do not fail.
     """
-    from staccato.genres.check import check_against_genre
     from staccato.schema import load_plan
+    from staccato.verify import verify
 
     failed = 0
     for name in files:
@@ -33,22 +34,19 @@ def _validate(files: list[str]) -> int:
                     print(f"    {where}: {line}")
             failed += 1
         else:
-            issues = check_against_genre(plan)
-            errors = [i for i in issues if i.level == "error"]
-            warnings = [i for i in issues if i.level == "warning"]
-            if errors:
-                print(f"✗ {name}: does not fit the {plan.genre} genre, {len(errors)} problem(s)")
-                failed += 1
-            else:
+            report = verify(plan)
+            if report.passed:
                 print(
                     f"✓ {name}: '{plan.title}', {plan.genre}, {plan.key} {plan.mode}, "
                     f"{plan.bpm} BPM, {plan.total_bars} bars, "
                     f"parts: {', '.join(plan.parts.active())}"
                 )
-            for issue in errors:
-                print(f"    {issue}")
-            for issue in warnings:
-                print(f"    warning, {issue}")
+            else:
+                rules = ", ".join(sorted(report.rules_broken()))
+                print(f"✗ {name}: {len(report.errors)} problem(s), breaking {rules}")
+                failed += 1
+            for line in report.lines():
+                print(f"    {line}")
     return failed
 
 

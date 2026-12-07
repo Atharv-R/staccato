@@ -5,7 +5,8 @@ sad but hopeful") into a music-theory-checked, multi-track MIDI song, built thro
 DAW-neutral MCP session server.
 
 Status: Foundation and contract blocks done. Music engine in progress: theory core and
-realizer done (drums, bass, chords, melody). Next: the verifiers.
+realizer done; verifiers in progress (genre_fit, request_honoured, in_key). Next: the
+cadence, voice leading and melody rules.
 
 ## Setup
 
@@ -14,7 +15,7 @@ Requires [uv](https://docs.astral.sh/uv/).
 ```sh
 uv sync                                    # install dependencies into .venv
 uv run staccato first-sound                # write out/first_sound.mid and .wav
-uv run staccato validate examples/plans/good/*.json   # check song plans
+uv run staccato validate examples/plans/good/*.json   # check song plans against every rule
 uv run staccato play examples/plans/good/pop_e_major_hopecore.json --open
                                            # realize a plan, open it in GarageBand
                                            # (--open audio: the .wav in QuickTime)

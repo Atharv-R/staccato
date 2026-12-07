@@ -1,0 +1,185 @@
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from staccato.schema import SongPlan, load_plan
+from staccato.schema.patch import apply_patch
+from staccato.verify import RULES, verify
+from staccato.verify.style import in_key_alternative
+
+EXAMPLES = Path(__file__).parent.parent / "examples" / "plans"
+GOOD = sorted((EXAMPLES / "good").glob("*.json"))
+EXPECTED = yaml.safe_load((EXAMPLES / "broken" / "expected.yaml").read_text())
+CAUGHT_BY_VERIFIER = [n for n, e in EXPECTED.items() if e["caught_by"] == "verifier"]
+
+
+def _plan(name: str, change=None) -> SongPlan:
+    """A good example plan as JSON, changed by `change(data)`, then validated."""
+    data = json.loads((EXAMPLES / "good" / name).read_text())
+    if change:
+        change(data)
+    return SongPlan.model_validate(data)
+
+
+RAINY = "lofi_d_minor_rainy_window.json"
+
+
+# --- the examples ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", GOOD, ids=lambda p: p.name)
+def test_good_plans_pass_with_no_warnings(path):
+    report = verify(load_plan(path))
+    assert not report.errors and not report.warnings, "\n".join(report.lines())
+
+
+@pytest.mark.parametrize("name", CAUGHT_BY_VERIFIER)
+def test_broken_plan_is_caught_by_its_rule(name):
+    rule, tier = EXPECTED[name]["rule"], EXPECTED[name]["tier"]
+    if rule not in RULES:
+        pytest.skip(f"the {rule} rule is not built yet")
+    report = verify(load_plan(EXAMPLES / "broken" / name))
+    assert report.rules_broken() == {rule}  # caught by that rule, and only that rule
+    assert {i.tier for i in report.errors} == {tier}
+
+
+@pytest.mark.parametrize("name", CAUGHT_BY_VERIFIER)
+def test_applying_the_suggested_fixes_makes_the_plan_pass(name):
+    if EXPECTED[name]["rule"] not in RULES:
+        pytest.skip("rule not built yet")
+    plan = load_plan(EXAMPLES / "broken" / name)
+    for issue in verify(plan).errors:
+        assert issue.fix is not None, issue
+        plan = apply_patch(plan, issue.fix.patch)
+    assert verify(plan).passed
+
+
+# --- request_honoured (hard) -----------------------------------------------------------
+
+
+def test_tempo_must_match_the_request():
+    plan = _plan(RAINY, lambda d: d.update(bpm=90))
+    [issue] = verify(plan).errors
+    assert (issue.rule, issue.tier, issue.where) == ("request_honoured", "hard", "bpm")
+    assert "80 BPM" in issue.message
+
+
+def test_key_spelled_differently_is_the_same_key():
+    def respell(d):
+        d["request"]["key"] = "Eb"
+        d["key"] = "D#"
+
+    assert verify(_plan("lofi_eb_major_sunday_coffee.json", respell)).passed
+
+
+def test_wrong_key_and_mode_are_errors():
+    def change(d):
+        d["request"].update(key="E", mode="major")
+
+    where = {i.where for i in verify(_plan(RAINY, change)).errors}
+    assert where == {"key", "mode"}
+
+
+def test_genre_must_match_the_request():
+    def change(d):
+        d["request"]["genre"] = "pop"
+
+    assert {i.where for i in verify(_plan(RAINY, change)).errors} == {"genre"}
+
+
+def test_length_is_honoured_within_ten_percent():
+    def asks_for(bars):
+        return lambda d: d["request"].update(length_bars=bars)
+
+    assert verify(_plan(RAINY, asks_for(26))).passed  # 24 bars: close enough
+    [issue] = verify(_plan(RAINY, asks_for(64))).errors
+    assert issue.where == "form" and "40 shorter" in issue.message
+
+
+def test_hard_rules_cannot_be_waived_or_declared():
+    def change(d):
+        d["bpm"] = 90
+        d["deviations"].append(
+            {"rule": "in_key", "section": "a", "chord": 1, "what": "x", "why": "y"}
+        )
+
+    assert "request_honoured" in verify(_plan(RAINY, change)).rules_broken()
+
+
+# --- genre_fit (hard) ------------------------------------------------------------------
+
+
+def test_genre_check_is_the_genre_fit_rule():
+    report = verify(load_plan(EXAMPLES / "broken" / "wrong_genre_patterns.json"))
+    assert report.rules_broken() == {"genre_fit"}
+    assert any("122 BPM" in w.message for w in report.warnings)  # unusual tempo: a warning
+
+
+# --- in_key (style) ---------------------------------------------------------------------
+
+
+def _undeclared(d):
+    d["deviations"] = []
+
+
+def test_out_of_key_chord_is_an_error_unless_declared():
+    [issue] = verify(_plan(RAINY, _undeclared)).errors
+    assert (issue.rule, issue.section, issue.chord) == ("in_key", "a", 4)
+    assert issue.message == "V7 (A-C#-E-G) uses C#, which is not in D natural minor"
+
+
+def test_declared_deviation_is_accepted_with_its_reason():
+    [issue] = verify(_plan(RAINY)).accepted
+    assert issue.rule == "in_key" and "leading tone" in issue.reason
+
+
+def test_request_can_waive_a_style_rule():
+    def waive(d):
+        d["deviations"] = []
+        d["request"]["waived_rules"] = ["in_key"]
+
+    report = verify(_plan(RAINY, waive))
+    assert report.passed and report.accepted[0].reason == "the request asks to break this rule"
+
+
+def test_deviation_for_a_whole_section_covers_every_chord_in_it():
+    def whole_section(d):
+        del d["deviations"][0]["chord"]
+
+    assert verify(_plan(RAINY, whole_section)).passed
+
+
+def test_deviation_that_covers_nothing_is_a_warning():
+    def misplaced(d):
+        d["deviations"][0]["chord"] = 1  # i7 is in key
+
+    report = verify(_plan(RAINY, misplaced))
+    assert [i.rule for i in report.errors] == ["in_key"]  # chord 4 is now undeclared
+    assert "nothing there breaks it" in report.warnings[0].message
+
+
+@pytest.mark.parametrize(
+    "rn, key, mode, expected",
+    [
+        ("II", "A", "minor", "iio"),  # the key's own chord on degree 2 is diminished
+        ("V7", "D", "minor", "v7"),
+        ("V", "E", "minor", "v"),
+        ("IV7", "E", "major", "IVmaj7"),  # keeps a seventh, the key's own
+        ("bVII", "C", "major", "viio"),
+        ("iv", "C", "major", "IV"),
+    ],
+)
+def test_in_key_alternative(rn, key, mode, expected):
+    assert in_key_alternative(rn, key, mode) == expected
+
+
+# --- the report -------------------------------------------------------------------------
+
+
+def test_report_lines_show_errors_with_their_fix_first():
+    lines = verify(_plan(RAINY, lambda d: d.update(bpm=90, deviations=[]))).lines()
+    assert lines[0].startswith("✗ request_honoured (hard) at bpm")
+    assert lines[1] == "    fix: set the tempo to 80 BPM"
+    assert lines[2].startswith("✗ in_key (style)")
