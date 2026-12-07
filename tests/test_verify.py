@@ -4,9 +4,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from staccato.realize import realize
 from staccato.schema import SongPlan, load_plan
 from staccato.schema.patch import apply_patch
 from staccato.verify import RULES, verify
+from staccato.verify.notes import biggest_jump, chord_runs, voice_leading
 from staccato.verify.style import in_key_alternative
 
 EXAMPLES = Path(__file__).parent.parent / "examples" / "plans"
@@ -247,3 +249,74 @@ def test_declared_open_ending_is_accepted():
 
     report = verify(_plan(POP, open_ending))
     assert report.passed and report.accepted[0].rule == "cadence"
+
+
+# --- voice_leading (style, reads the notes) ----------------------------------------------
+
+
+def _shift(session, clip, start, end, by):
+    """Edit a realized session, as a DAW edit would: move some chord notes."""
+    for note in session.track("chords").clips[clip].notes:
+        if start <= note.start < end:
+            note.pitch += by
+    return session
+
+
+def test_biggest_jump_matches_each_note_to_the_nearest():
+    assert biggest_jump((60, 64, 67), (60, 65, 69)) == 2  # C to F: small moves
+    assert biggest_jump((60, 64, 67), (72, 76, 79)) == 12  # the same C, an octave up
+
+
+def test_realized_plans_lead_smoothly():
+    for path in GOOD:
+        plan = load_plan(path)
+        assert not voice_leading(plan, realize(plan)), path.name
+
+
+def test_a_voicing_moved_an_octave_is_caught():
+    plan = _plan(RAINY)
+    session = _shift(realize(plan), clip=1, start=4, end=8, by=12)  # VImaj7 in 02_a
+    report = verify(plan, session)
+    assert report.rules_broken() == {"voice_leading"}
+    first = report.errors[0]
+    assert (first.section, first.chord, first.part) == ("a", 2, "chords")
+    assert "leaps" in first.message and "bar 6" in first.where  # after a 4-bar intro
+
+
+def test_each_chord_of_the_plan_is_reported_once():
+    plan = _plan(RAINY)
+    session = realize(plan)
+    for clip in (1, 2):  # both times section 'a' plays
+        _shift(session, clip, 4, 8, 12)
+    chords = [(i.section, i.chord) for i in verify(plan, session).errors]
+    assert chords == [("a", 2), ("a", 3)]  # into the moved chord, and out of it
+
+
+def test_voice_leading_can_be_declared():
+    def declared(d):
+        d["deviations"].append(
+            {"rule": "voice_leading", "section": "a", "part": "chords",
+             "what": "jumps up an octave", "why": "a lift into the second half"}
+        )  # fmt: skip
+
+    plan = _plan(RAINY, declared)
+    session = _shift(realize(plan), clip=1, start=4, end=8, by=12)
+    assert verify(plan, session).passed
+
+
+def test_runs_break_where_the_chords_stop():
+    def mute_breakdown(d):
+        next(s for s in d["sections"] if s["name"] == "breakdown")["mute"].append("chords")
+
+    plan = _plan("house_a_minor_after_hours.json", mute_breakdown)
+    session = realize(plan)
+    assert [len(run) for run in chord_runs(plan, session)] == [8, 12]  # groove | groove, outro
+    # After a gap, the chords can come back anywhere: no leap is reported.
+    for clip in (1, 2):  # the second groove and the outro
+        _shift(session, clip, 0, 64, 12)
+    assert verify(plan, session).passed
+
+
+def test_note_rules_are_skipped_when_the_plan_cannot_be_played():
+    report = verify(load_plan(EXAMPLES / "broken" / "wrong_genre_patterns.json"))
+    assert report.rules_broken() == {"genre_fit"}  # and no crash trying to realize it

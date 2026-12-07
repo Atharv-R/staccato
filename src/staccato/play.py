@@ -29,7 +29,7 @@ def play(plan_path: str | Path, settings: Settings) -> Path:
         plan = load_plan(plan_path)
         record.plan = plan.model_dump(mode="json")
     with timed(record, "verify"):
-        report = verify(plan)
+        report = verify(plan, seed=settings.seed)
         record.issues_by_try = [[i.model_dump(mode="json") for i in report.issues]]
     errors = [i for i in report.errors if i.rule == "genre_fit"]
     if errors:

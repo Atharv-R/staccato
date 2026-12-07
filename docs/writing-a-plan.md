@@ -129,6 +129,7 @@ can, if declared as a deviation or waived in `request.waived_rules`.
 | `request_honoured` | hard | genre, key, mode, tempo and length match what the request pinned down |
 | `in_key` | style | every chord uses only notes of the key's scale |
 | `cadence` | style | the ending suits the genre: pop resolves to the tonic; house and lo-fi may instead end on a chord that leads back to the first (by a step, fourth or fifth) |
+| `voice_leading` | style | in the realized notes, no chord voice leaps more than a fifth to the next chord (the realizer follows this; it catches later edits to the notes) |
 
 ## Three plans to write
 
