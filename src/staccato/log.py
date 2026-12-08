@@ -30,6 +30,7 @@ class RunRecord(BaseModel):
     issues_by_try: list[list[dict[str, Any]]] = []  # one list of issues per attempt
     retries: int = 0
     repaired: bool = False  # passed only after applying the verifiers' automatic fixes
+    code_fixes: list[str] = []  # bookkeeping code fixed before checking, per try
     tokens_in: int = 0
     tokens_out: int = 0
     cost_usd: float = 0.0

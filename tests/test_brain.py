@@ -102,6 +102,29 @@ def test_retries_with_the_exact_problems(settings):
     assert second_feedback.startswith("The plan has 2 problem(s)")
 
 
+def test_code_fixes_the_bookkeeping_and_tells_the_model(settings):
+    # Both mistakes the eval found most often: a section defined twice, and chords
+    # that do not fit their bars. Code fixes them; the plan passes on the first try.
+    messy = json.loads(plan_text())
+    messy["sections"].append(json.loads(json.dumps(messy["sections"][1])))
+    messy["sections"][0]["bars"] += 1
+    model = ScriptedModel(json.dumps(messy))
+    result = make_plan(REQUEST, settings, model)
+    assert result.passed and result.record.retries == 0
+    assert len(result.record.code_fixes) == 2
+    assert all(f.startswith("try 1: ") for f in result.record.code_fixes)
+
+
+def test_the_retry_shows_the_tidied_plan(settings):
+    messy = json.loads(plan_text(bpm=95))
+    messy["sections"].append(json.loads(json.dumps(messy["sections"][1])))
+    model = ScriptedModel(json.dumps(messy), plan_text())
+    make_plan(REQUEST, settings, model)
+    history, feedback = model.sent[1][-2]["content"], model.sent[1][-1]["content"]
+    assert json.loads(history)["sections"] == json.loads(plan_text())["sections"]
+    assert feedback.startswith("Already fixed for you")
+
+
 def test_the_model_cannot_move_the_goalposts(settings):
     # The model claims the request asked for 95 BPM, to match its plan. It did not.
     sneaky = json.loads(plan_text(bpm=95))

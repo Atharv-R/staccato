@@ -1,6 +1,7 @@
 """The planner: a request in plain English becomes a song plan that passes every rule.
 
     write  the model writes a plan (its shape is enforced by the JSON Schema)
+    tidy   code fixes the bookkeeping: repeated sections, bars that chords do not fit
     check  the schema checks it, then the verifiers run every rule
     retry  if anything fails, the model gets the exact problems and fixes, and tries again
     repair if retries run out and every remaining problem has an automatic fix, apply them
@@ -12,7 +13,7 @@ Those records are what the eval is computed from.
 import json
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
@@ -25,6 +26,7 @@ from staccato.brain.prompt import (
     system_prompt,
 )
 from staccato.brain.request import explicit_asks
+from staccato.brain.tidy import tidy
 from staccato.config import Settings
 from staccato.log import RunRecord, append_run, cost_usd, timed
 from staccato.schema import SongPlan
@@ -49,6 +51,8 @@ class Attempt:
     report: Report | None
     problems: list[str]  # for the model, one line each
     issues: list[dict]  # for the log
+    fixes: list[str] = field(default_factory=list)  # what code tidied, before checking
+    text: str | None = None  # the reply after tidying, for the conversation
 
 
 def model_for(settings: Settings) -> ChatModel:
@@ -74,19 +78,22 @@ def check_reply(text: str, request: str, asks: dict, seed: int) -> Attempt:
     # What the person said outright is fixed, however the model filled in `request`.
     given = data.get("request") if isinstance(data.get("request"), dict) else {}
     data["request"] = {**given, **asks, "text": request}
+    fixes = tidy(data)
+    tidied = json.dumps(data, ensure_ascii=False) if fixes else None
 
     try:
         plan = SongPlan.model_validate(data)
     except ValidationError as e:
         problems = schema_problems(e)
-        return Attempt(None, None, problems, [{"stage": "schema", "message": p} for p in problems])
+        issues = [{"stage": "schema", "message": p} for p in problems]
+        return Attempt(None, None, problems, issues, fixes, tidied)
 
     report = verify(plan, seed=seed)
     issues = [
         {"stage": "verify", "rule": i.rule, "tier": i.tier, "where": i.where, "message": i.message}
         for i in report.errors
     ]
-    return Attempt(plan, report, report_problems(report), issues)
+    return Attempt(plan, report, report_problems(report), issues, fixes, tidied)
 
 
 def repair(plan: SongPlan, report: Report, seed: int) -> tuple[SongPlan, Report] | None:
@@ -130,6 +137,7 @@ def make_plan(
             record.tokens_out += reply.tokens_out
             record.issues_by_try.append(attempt.issues)
             record.retries = n - 1
+            record.code_fixes += [f"try {n}: {f}" for f in attempt.fixes]
             if attempt.plan is not None:
                 best = attempt
             if progress:
@@ -137,8 +145,8 @@ def make_plan(
             if not attempt.problems:
                 break
             messages += [
-                {"role": "assistant", "content": reply.text},
-                {"role": "user", "content": feedback_message(attempt.problems)},
+                {"role": "assistant", "content": attempt.text or reply.text},
+                {"role": "user", "content": feedback_message(attempt.problems, attempt.fixes)},
             ]
 
         passed = best is not None and best.report is not None and best.report.passed

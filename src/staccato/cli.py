@@ -114,7 +114,8 @@ def _eval(args, settings) -> int:
             settings = settings.model_copy(update={"model": args.model})
         ids = args.ids.split(",") if args.ids else None
         chosen = select(cases, ids, args.genre, args.level, args.limit)
-        out = results / f"{label_for(settings.model)}.jsonl"
+        label = label_for(settings.model) + (f"-{args.label}" if args.label else "")
+        out = results / f"{label}.jsonl"
         todo = len(pending(chosen, out))
         print(f"Eval: {len(chosen)} prompts with {settings.model}, {todo} to run -> {out}")
         if todo:
@@ -192,6 +193,7 @@ def main(argv: list[str] | None = None) -> None:
     ev_run.add_argument("--genre", choices=["lofi", "pop", "house"])
     ev_run.add_argument("--level", choices=["easy", "hard"])
     ev_run.add_argument("--limit", type=int, help="only the first N chosen prompts")
+    ev_run.add_argument("--label", help="a name for this run, kept apart from other runs")
     ev_sub.add_parser("baseline", help="score the no-LLM template baseline (seconds)")
     ev_sub.add_parser("report", help="rewrite eval/RESULTS.md from the saved runs")
     for p in ev_sub.choices.values():

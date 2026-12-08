@@ -147,6 +147,10 @@ class Summary:
         return self.rate(lambda s: s.success)
 
     @property
+    def fixed_by_code(self) -> float | None:
+        return self.rate(lambda s: bool(s.record.code_fixes))
+
+    @property
     def honoured(self) -> float | None:
         return self.rate(lambda s: all(s.honoured.values()))
 

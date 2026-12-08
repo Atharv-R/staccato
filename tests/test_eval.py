@@ -117,6 +117,7 @@ def test_the_summary_counts():
     assert s.ran == 3 and s.passed == 2 / 3 and s.first_try == 1 / 3
     assert s.without_repair == 1 / 3 and s.success == 2 / 3
     assert s.rule_counts == {"cadence": 1, "request_honoured": 1}
+    assert s.fixed_by_code == 0
     assert s.variety == 0.5  # two passing plans, one progression
     assert s.breaks is None  # nothing asked to break a rule
 
@@ -203,3 +204,13 @@ def test_a_run_with_no_tries_is_not_done():
     # Logs written before Ctrl-C was handled hold such records; they must be rerun.
     empty = RunRecord(prompt=RAINY, model="m")
     assert score_all([case()], [empty]) == []
+
+
+def test_a_labelled_run_is_its_own_row(tmp_path):
+    results = tmp_path / "r"
+    results.mkdir()
+    rec = record()
+    (results / "fake_scripted.jsonl").write_text(rec.model_dump_json() + "\n")
+    (results / "fake_scripted-no_code_fixes.jsonl").write_text(rec.model_dump_json() + "\n")
+    sums = write_report([case()], results, tmp_path / "RESULTS.md")
+    assert [s.name for s in sums] == ["fake/scripted", "fake/scripted (no code fixes)"]

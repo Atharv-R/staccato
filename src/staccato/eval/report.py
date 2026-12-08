@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from staccato.eval.cases import Case
+from staccato.eval.runner import label_for
 from staccato.eval.score import Summary, score_all
 from staccato.log import read_runs
 
@@ -33,7 +34,11 @@ def summaries(cases: list[Case], results_dir: Path, seed: int = 7) -> list[Summa
     for path in sorted(Path(results_dir).glob("*.jsonl")):
         records = read_runs(path)
         if records:
+            # A labelled run (ollama_qwen3.5_9b-no_code_fixes.jsonl) shows its label.
             name = records[0].model
+            stem, base = path.stem, label_for(name)
+            if stem.startswith(base) and stem != base:
+                name += f" ({stem.removeprefix(base).strip('-_').replace('_', ' ')})"
             out.append(Summary(name, score_all(cases, records, seed), len(cases)))
     # the baseline last, as the line to beat
     return sorted(out, key=lambda s: (s.name.startswith("baseline/"), s.name))
@@ -64,6 +69,7 @@ def render(cases: list[Case], sums: list[Summary]) -> str:
             "Passes every rule",
             "First try (no retries)",
             "Without repair",
+            "Fixed by code",
             "Request honoured",
             "Rule breaks done",
             "Mean tries",
@@ -81,6 +87,7 @@ def render(cases: list[Case], sums: list[Summary]) -> str:
                 _pct(s.passed),
                 _pct(s.first_try),
                 _pct(s.without_repair),
+                _pct(s.fixed_by_code),
                 _pct(s.honoured),
                 _pct(s.breaks),
                 _num(s.mean_tries),
@@ -141,6 +148,9 @@ def render(cases: list[Case], sums: list[Summary]) -> str:
         "- **First try**: the first try gets the same input whether or not retries are on, so "
         "this column is the no-retry ablation. *Without repair* adds the retries; *Passes "
         "every rule* adds the verifiers' automatic fixes.",
+        "- **Fixed by code**: runs where code fixed the plan's bookkeeping before checking it "
+        "(a section defined twice; chords that do not fit their bars). The plan still had to "
+        "pass every rule afterwards.",
         "- **Rule breaks done**: of the prompts that ask to break a rule, the share whose plan "
         "really breaks it and declares it (the verifier accepts it as deliberate).",
         "- **Variety**: distinct chord progressions per passing plan. 1.00 means no two songs "

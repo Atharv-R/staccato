@@ -101,9 +101,13 @@ def report_problems(report: Report) -> list[str]:
     return lines
 
 
-def feedback_message(problems: list[str]) -> str:
+def feedback_message(problems: list[str], fixed: list[str] | None = None) -> str:
     numbered = "\n".join(f"{i}. {p}" for i, p in enumerate(problems, 1))
+    done = ""
+    if fixed:
+        lines = "\n".join(f"- {f}" for f in fixed)
+        done = f"Already fixed for you, in the plan above (keep these):\n{lines}\n\n"
     return (
-        f"The plan has {len(problems)} problem(s):\n{numbered}\n\n"
+        f"{done}The plan has {len(problems)} problem(s):\n{numbered}\n\n"
         "Fix every one, keep what was fine, and reply with the whole corrected plan as JSON."
     )
