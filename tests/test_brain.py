@@ -31,7 +31,7 @@ class ScriptedModel:
     def complete(self, messages, schema):
         self.sent.append([dict(m) for m in messages])
         reply = self.replies.pop(0)
-        if isinstance(reply, Exception):
+        if isinstance(reply, BaseException):
             raise reply
         return Completion(reply, tokens_in=100, tokens_out=50)
 
@@ -181,3 +181,10 @@ def test_make_command_writes_the_plan_and_the_song(tmp_path, monkeypatch, capsys
     assert (tmp_path / "out" / "plans" / "rainy_window.json").exists()
     assert (tmp_path / "out" / "rainy_window.mid").exists()
     assert len(read_runs(tmp_path / "runs.jsonl")) == 1  # the make run, not a second play run
+
+
+def test_ctrl_c_is_logged_as_stopped_not_finished(settings):
+    model = ScriptedModel(KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        make_plan(REQUEST, settings, model)
+    assert read_runs(settings.runs_log)[0].error == "stopped: KeyboardInterrupt"

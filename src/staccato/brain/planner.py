@@ -154,6 +154,9 @@ def make_plan(
     except RuntimeError as e:  # the model could not be reached, or refused
         record.error = str(e)
         raise
+    except BaseException as e:  # Ctrl-C, or a bug: logged, but never as a finished run
+        record.error = f"stopped: {type(e).__name__}"
+        raise
     finally:
         record.cost_usd = cost_usd(record.tokens_in, record.tokens_out, settings.prices_per_million)
         record.latency_s = round(time.perf_counter() - start, 3)

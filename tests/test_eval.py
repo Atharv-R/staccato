@@ -197,3 +197,9 @@ def test_eval_commands_write_the_report(tmp_path, monkeypatch, capsys):
 def test_report_with_no_runs(tmp_path):
     sums = write_report(CASES, tmp_path / "empty", tmp_path / "RESULTS.md")
     assert sums == [] and "# Eval results" in (tmp_path / "RESULTS.md").read_text()
+
+
+def test_a_run_with_no_tries_is_not_done():
+    # Logs written before Ctrl-C was handled hold such records; they must be rerun.
+    empty = RunRecord(prompt=RAINY, model="m")
+    assert score_all([case()], [empty]) == []

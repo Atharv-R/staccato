@@ -92,8 +92,9 @@ def score(case: Case, record: RunRecord, seed: int = 7) -> Score:
 
 
 def latest_runs(records: list[RunRecord]) -> dict[str, RunRecord]:
-    """The last finished run for each prompt text. Runs the model never answered are skipped."""
-    return {r.prompt: r for r in records if r.error is None}
+    """The last finished run for each prompt text. Runs that stopped early (the model was
+    down, or Ctrl-C) are skipped, so a rerun tries those prompts again."""
+    return {r.prompt: r for r in records if r.error is None and r.issues_by_try}
 
 
 def score_all(cases: list[Case], records: list[RunRecord], seed: int = 7) -> list[Score]:
