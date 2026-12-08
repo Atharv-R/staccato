@@ -46,8 +46,9 @@ passes (up to `max_retries` more tries). If retries run out and every remaining 
 has an automatic fix, the fixes are applied. Each run is logged in `runs/runs.jsonl`:
 problems per try, tokens, cost and time. Explicit asks in the request (tempo, key,
 genre, length) are read by code, so the model cannot change what was asked for. Code also
-fixes two pieces of bookkeeping the eval showed small models getting wrong (a section
-defined twice; chords that do not fit their bars) and logs each fix with the run.
+fixes the bookkeeping the eval showed small models getting wrong (a section defined
+twice; chords that do not fit their bars; a song longer or shorter than asked) and logs
+each fix with the run.
 
 The default model runs locally and free through [Ollama](https://ollama.com):
 

@@ -5,7 +5,12 @@ import json
 
 from test_brain import RAINY
 
-from staccato.brain.tidy import fit_bars_to_chords, split_repeated_sections, tidy
+from staccato.brain.tidy import (
+    fit_bars_to_chords,
+    fit_form_to_length,
+    split_repeated_sections,
+    tidy,
+)
 from staccato.schema import SongPlan
 
 
@@ -82,3 +87,55 @@ def test_a_tidied_example_plan_still_validates():
     data["sections"][0]["bars"] += 1  # and break the intro's bars
     assert len(tidy(data)) == 2
     SongPlan.model_validate(data)
+
+
+def song(form, length, **bars):
+    return {
+        "request": {"text": "x", "length_bars": length},
+        "sections": [section(name, n) for name, n in bars.items()],
+        "form": form,
+    }
+
+
+POP = {"intro": 4, "verse": 8, "chorus": 8, "bridge": 8, "outro": 4}
+
+
+def test_a_long_song_drops_repeats_from_the_middle():
+    form = ["intro", "verse", "chorus", "verse", "chorus", "bridge", "chorus", "outro"]
+    data = song(form, 32, **POP)
+    [fix] = fit_form_to_length(data)
+    # 56 bars -> 32: the later repeats go first; intro and outro stay; bridge survives.
+    assert data["form"] == ["intro", "verse", "chorus", "bridge", "outro"]
+    assert fix.endswith("(32 bars)")
+
+
+def test_a_short_song_repeats_its_chorus_before_the_ending():
+    data = song(["intro", "verse", "chorus", "chorus", "outro"], 40, **POP)
+    fit_form_to_length(data)  # 32 bars -> 40: one more of what it plays most
+    assert data["form"] == ["intro", "verse", "chorus", "chorus", "chorus", "outro"]
+
+
+def test_a_section_that_no_longer_plays_is_removed_with_its_deviation():
+    data = song(["intro", "a", "b", "outro"], 16, intro=4, a=8, b=16, outro=4)
+    data["deviations"] = [{"rule": "in_key", "section": "b", "what": "x", "why": "y"}]
+    fit_form_to_length(data)
+    assert data["form"] == ["intro", "a", "outro"]
+    assert [s["name"] for s in data["sections"]] == ["intro", "a", "outro"]
+    assert data["deviations"] == []
+
+
+def test_lengths_within_tolerance_and_unasked_lengths_are_left_alone():
+    form = ["intro", "verse", "chorus", "outro"]
+    assert fit_form_to_length(song(list(form), 26, **POP)) == []  # 24 bars is within 4
+    data = song(list(form), 26, **POP)
+    data["request"].pop("length_bars")
+    assert fit_form_to_length(data) == []
+
+
+def test_a_swap_reaches_a_length_no_single_drop_or_repeat_can():
+    # Sections of 16 bars: 72 -> 48 needs a 16-bar section swapped for the 8-bar one.
+    data = song(["intro", "a", "b", "a", "b"], 48, intro=8, a=16, b=16, c=8)
+    data["form"].insert(1, "c")  # c plays once, early: 80 bars in all
+    fit_form_to_length(data)
+    total = sum({"intro": 8, "a": 16, "b": 16, "c": 8}[n] for n in data["form"])
+    assert abs(total - 48) <= 5 and data["form"][0] == "intro" and data["form"][-1] == "b"

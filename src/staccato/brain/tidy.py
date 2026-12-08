@@ -7,7 +7,10 @@ them and the model keeps its music:
 - a section defined twice: identical copies are merged; different copies get their own
   names (verse, verse_2) and `form` plays them in the order they were written
 - chords that do not fit their section: the section gets the nearest number of bars
-  the chords fit. A length the person asked for is still checked by request_honoured.
+  the chords fit
+- a song longer or shorter than the person asked for: `form` drops repeated middle
+  sections, or repeats middle sections before the ending, until the length is close
+  enough. The intro and the ending stay where the model put them.
 
 Every fix is reported, and logged with the run. The reply is still raw model output
 here, not a validated plan, so anything unexpected is left alone for the schema to
@@ -15,6 +18,8 @@ report.
 """
 
 from collections import Counter
+
+from staccato.verify.hard import length_tolerance
 
 BEATS_PER_BAR = 4
 MAX_BARS = 64
@@ -94,6 +99,76 @@ def fit_bars_to_chords(data: dict) -> list[str]:
     return fixes
 
 
+def _song_bars(data: dict) -> dict[str, int] | None:
+    """Each section's bars, if every section and every name in `form` is usable."""
+    sections, form = data.get("sections"), data.get("form")
+    if not isinstance(sections, list) or not isinstance(form, list) or not form:
+        return None
+    bars = {}
+    for s in sections:
+        if not isinstance(s, dict) or not isinstance(s.get("name"), str):
+            return None
+        if not isinstance(s.get("bars"), int) or isinstance(s["bars"], bool) or s["bars"] < 1:
+            return None
+        bars[s["name"]] = s["bars"]
+    return bars if len(bars) == len(sections) and all(n in bars for n in form) else None
+
+
+def fit_form_to_length(data: dict) -> list[str]:
+    request = data.get("request")
+    target = request.get("length_bars") if isinstance(request, dict) else None
+    bars = _song_bars(data)
+    if not isinstance(target, int) or isinstance(target, bool) or bars is None:
+        return []
+    form = data["form"]
+    before = sum(bars[n] for n in form)
+    tolerance = length_tolerance(target)
+
+    def total(f: list[str]) -> int:
+        return sum(bars[n] for n in f)
+
+    # The first and last sections stay put; only the middle changes. Each step makes the
+    # one change that gets closest: drop a middle section, repeat one before the ending,
+    # or swap one for a section of another length (when sections are 16 bars, 48 may only
+    # be reachable by a swap). Ties prefer the gentlest change: dropping a repeat or
+    # repeating what the song plays most, then a swap, then dropping a section entirely.
+    lo, hi = (1, len(form) - 1) if len(form) > 2 else (0, len(form))
+    while abs(total(form) - target) > tolerance:
+        middle = form[lo:hi] or form
+        names = list(dict.fromkeys(middle))
+        moves = []  # (new form, change to hi, rank, tie-break)
+        for i in range(lo, hi):
+            repeated = form.count(form[i]) > 1
+            moves.append((form[:i] + form[i + 1 :], -1, 0 if repeated else 2, -i))
+            for name in names:
+                if bars[name] != bars[form[i]]:
+                    swapped = form[:i] + [name] + form[i + 1 :]
+                    moves.append((swapped, 0, 1 if repeated else 2, -middle.count(name)))
+        for name in names:
+            moves.append((form[:hi] + [name] + form[hi:], 1, 0, -middle.count(name)))
+        best = min(moves, key=lambda m: (abs(total(m[0]) - target), m[2], m[3]), default=None)
+        if best is None or abs(total(best[0]) - target) >= abs(total(form) - target):
+            break
+        form, hi = best[0], hi + best[1]
+    if form == data["form"]:
+        return []
+    data["form"] = form
+    played = set(form)
+    dropped = [s["name"] for s in data["sections"] if s["name"] not in played]
+    if dropped:  # a section that no longer plays is removed, with anything pointing at it
+        data["sections"] = [s for s in data["sections"] if s["name"] in played]
+        if isinstance(data.get("deviations"), list):
+            data["deviations"] = [
+                d
+                for d in data["deviations"]
+                if not isinstance(d, dict) or d.get("section") in played
+            ]
+    return [
+        f"the song played {before} bars but the request asks for about {target}: "
+        f"form is now {', '.join(form)} ({total(form)} bars)"
+    ]
+
+
 def tidy(data: dict) -> list[str]:
     """Fix the bookkeeping in place. Returns what was fixed, one line each."""
-    return split_repeated_sections(data) + fit_bars_to_chords(data)
+    return split_repeated_sections(data) + fit_bars_to_chords(data) + fit_form_to_length(data)
