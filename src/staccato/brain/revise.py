@@ -163,7 +163,9 @@ def revise(
     record = RunRecord(kind="revise", prompt=text, model=model.name)
     start = time.perf_counter()
     base = verify(plan, seed=settings.seed)
-    asks = {k: v for k, v in explicit_asks(text).items() if k != "genre"}
+    # "16 bars" in a change usually means a section ("make the chorus 16 bars"), not the
+    # song, so only tempo, key and mode are checked as explicit asks here.
+    asks = {k: v for k, v in explicit_asks(text).items() if k in ("bpm", "key", "mode")}
     messages = [
         {"role": "system", "content": system_prompt(plan)},
         {"role": "user", "content": request_message(plan, text)},

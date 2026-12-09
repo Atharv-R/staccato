@@ -4,6 +4,11 @@ from collections import Counter
 from pathlib import Path
 
 from staccato.eval.cases import Case
+from staccato.eval.revisions import (
+    RevisionCase,
+    RevisionSummary,
+    score_revisions,
+)
 from staccato.eval.runner import label_for
 from staccato.eval.score import Summary, score_all
 from staccato.log import read_runs
@@ -42,6 +47,53 @@ def summaries(cases: list[Case], results_dir: Path, seed: int = 7) -> list[Summa
             out.append(Summary(name, score_all(cases, records, seed), len(cases)))
     # the baseline last, as the line to beat
     return sorted(out, key=lambda s: (s.name.startswith("baseline/"), s.name))
+
+
+def revision_summaries(cases: list[RevisionCase], folder: Path) -> list[RevisionSummary]:
+    out = []
+    for path in sorted(Path(folder).glob("*.jsonl")):
+        records = read_runs(path)
+        if records:
+            out.append(
+                RevisionSummary(records[0].model, score_revisions(cases, records), len(cases))
+            )
+    return out
+
+
+def render_revisions(cases: list[RevisionCase], sums: list[RevisionSummary]) -> list[str]:
+    lines = [
+        "## Revisions",
+        "",
+        f"{len(cases)} plain-English changes to the example plans, in `eval/revisions.jsonl`. "
+        "A change succeeds when it passes every check, touches nothing outside the paths "
+        "the case allows, and does what the case checks for (a value set, a part muted, a "
+        'number up or down; subjective asks like "brighter" are checked on scope alone).',
+        "",
+    ]
+    lines += _table(
+        ["", "Changes run", "**Success**", "Passes checks", "Stays in scope",
+         "Does what was asked", "Target named right", "Mean tries", "Median s", "p90 s"],
+        [
+            [
+                f"`{s.name}`",
+                f"{len(s.scores)}/{s.total_cases}",
+                f"**{_pct(s.rate(lambda x: x.success))}**",
+                _pct(s.rate(lambda x: x.passed)),
+                _pct(s.rate(lambda x: x.precise)),
+                _pct(s.rate(lambda x: x.done)),
+                _pct(s.rate(lambda x: x.target_right)),
+                _num(s.mean_tries),
+                _num(s.latency(0.5), "{:.0f}"),
+                _num(s.latency(0.9), "{:.0f}"),
+            ]
+            for s in sums
+        ],
+    )  # fmt: skip
+    for s in sums:
+        missed = [x for x in s.scores if not x.success]
+        lines += ["", f"### Revision misses, `{s.name}`: {len(missed)} of {len(s.scores)}", ""]
+        lines += [f"- {x.case.id}, “{x.case.text}”: {'; '.join(x.misses)}" for x in missed]
+    return lines + [""]
 
 
 def render(cases: list[Case], sums: list[Summary]) -> str:
@@ -165,8 +217,26 @@ def render(cases: list[Case], sums: list[Summary]) -> str:
     return "\n".join(lines)
 
 
-def write_report(cases: list[Case], results_dir: Path, out: Path, seed: int = 7) -> list[Summary]:
+def write_report(
+    cases: list[Case],
+    results_dir: Path,
+    out: Path,
+    seed: int = 7,
+    revision_cases: list[RevisionCase] | None = None,
+) -> list[Summary]:
     sums = summaries(cases, results_dir, seed)
+    text = render(cases, sums)
+    if revision_cases:
+        revisions = revision_summaries(revision_cases, Path(results_dir) / "revisions")
+        if revisions:
+            # Revisions go before the method notes, after the planner's misses.
+            head, _, tail = text.partition("## How it is measured")
+            text = (
+                head
+                + "\n".join(render_revisions(revision_cases, revisions))
+                + "\n"
+                + ("## How it is measured" + tail)
+            )
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(cases, sums), encoding="utf-8")
+    out.write_text(text, encoding="utf-8")
     return sums

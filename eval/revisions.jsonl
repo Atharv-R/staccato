@@ -1,0 +1,21 @@
+{"id": "lofi-r01", "plan": "lofi_d_minor_rainy_window.json", "text": "make the outro bigger", "within": ["/sections/2"]}
+{"id": "lofi-r02", "plan": "lofi_d_minor_rainy_window.json", "text": "slow it down to 72 BPM", "within": ["/bpm"], "values": {"/bpm": 72}}
+{"id": "lofi-r03", "plan": "lofi_d_minor_rainy_window.json", "text": "let the melody come in during the intro too", "within": ["/sections/0"], "excludes": {"/sections/0/mute": "melody"}}
+{"id": "lofi-r04", "plan": "lofi_a_minor_late_study.json", "text": "make the drums quieter", "within": ["/parts/drums"], "decreases": ["/parts/drums/mix/volume"]}
+{"id": "lofi-r05", "plan": "lofi_a_minor_late_study.json", "text": "make the b section longer", "within": ["/sections/2"], "increases": ["/sections/2/bars"]}
+{"id": "lofi-r06", "plan": "lofi_eb_major_sunday_coffee.json", "text": "play the chords on a vibraphone", "within": ["/parts/chords"], "values": {"/parts/chords/instrument": "vibraphone"}}
+{"id": "lofi-r07", "plan": "lofi_eb_major_sunday_coffee.json", "text": "move the whole song to F major", "within": ["/key"], "values": {"/key": "F", "/mode": "major"}}
+{"id": "pop-r01", "plan": "pop_c_major_bright_lights.json", "text": "brighter chorus", "within": ["/sections/2"]}
+{"id": "pop-r02", "plan": "pop_c_major_bright_lights.json", "text": "drop the drums out of the bridge", "within": ["/sections/3"], "includes": {"/sections/3/mute": "drums"}}
+{"id": "pop-r03", "plan": "pop_c_major_bright_lights.json", "text": "make the melody sit lower throughout the song", "within": ["/parts/melody"], "values": {"/parts/melody/pitch_range": "low"}}
+{"id": "pop-r04", "plan": "pop_e_major_hopecore.json", "text": "make the verse calmer", "within": ["/sections/1"]}
+{"id": "pop-r05", "plan": "pop_e_major_hopecore.json", "text": "speed it up to 132 BPM", "within": ["/bpm"], "values": {"/bpm": 132}}
+{"id": "pop-r06", "plan": "pop_e_minor_not_sorry.json", "text": "bring the drums back in for the outro", "within": ["/sections/2"], "excludes": {"/sections/2/mute": "drums"}}
+{"id": "pop-r07", "plan": "pop_e_minor_not_sorry.json", "text": "make the chorus 16 bars long", "within": ["/sections/1"], "values": {"/sections/1/bars": 16}}
+{"id": "house-r01", "plan": "house_f_major_sunrise.json", "text": "make the drop hit harder", "within": ["/sections/2"]}
+{"id": "house-r02", "plan": "house_f_major_sunrise.json", "text": "bring the melody into the outro", "within": ["/sections/3"], "excludes": {"/sections/3/mute": "melody"}}
+{"id": "house-r03", "plan": "house_f_major_sunrise.json", "text": "use the open-hat drum pattern in the build", "within": ["/sections/1"], "values": {"/sections/1/overrides/drum_pattern": "four_floor_open"}}
+{"id": "house-r04", "plan": "house_a_minor_after_hours.json", "text": "make the bass louder", "within": ["/parts/bass"], "increases": ["/parts/bass/mix/volume"]}
+{"id": "house-r05", "plan": "house_a_minor_after_hours.json", "text": "make the breakdown longer", "within": ["/sections/2"], "increases": ["/sections/2/bars"]}
+{"id": "house-r06", "plan": "house_a_minor_after_hours.json", "text": "switch the chord sound to a piano", "within": ["/parts/chords"], "changes": ["/parts/chords/instrument"]}
+{"id": "house-r07", "plan": "house_a_minor_after_hours.json", "text": "make it 126 BPM", "within": ["/bpm"], "values": {"/bpm": 126}}

@@ -7,8 +7,8 @@ DAW-neutral MCP session server.
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
 rules) and Studio (backends, session editing, MCP server) blocks done. Brain block in
 progress: the planner writes plans from a request with a local model, the eval measures
-it against a no-LLM baseline, and the reviser changes a song from plain English. Next:
-the revision eval.
+it against a no-LLM baseline, and the reviser changes a song from plain English, with
+its own eval. Next: the web player.
 
 ## Setup
 
@@ -82,12 +82,16 @@ Studio.
 key and tempo plainly, and 39 hard ones (asks written in words, a genre described but
 not named, a rule to break on purpose, an unusual tempo or length). Each records by hand
 what a good plan must contain. A run **succeeds** when its plan passes every rule *and*
-gives the person what they asked for. Results are in [eval/RESULTS.md](eval/RESULTS.md).
+gives the person what they asked for. `eval/revisions.jsonl` holds 21 changes to the
+example plans, each with the paths it may touch; a revision succeeds when it passes
+every check, stays inside those paths and does what was asked. Results are in
+[eval/RESULTS.md](eval/RESULTS.md).
 
 ```sh
 uv run staccato eval baseline         # the no-LLM template baseline, in seconds
 uv run staccato eval run              # the model in config.yaml; resumes if stopped
 uv run staccato eval run --model ollama/gemma4:e4b --genre pop --limit 5
+uv run staccato eval revisions        # the reviser on 21 changes to the example plans
 uv run staccato eval report           # rewrite eval/RESULTS.md from eval/results/
 ```
 

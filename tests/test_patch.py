@@ -80,3 +80,10 @@ def test_changed_paths():
     assert changed_paths(old, new) == ["/sections/0/bars", "/sections/0/chords"]
     assert changed_paths(old, old) == []
     assert changed_paths({"a": 1}, {"a": 1, "b/c": 2}) == ["/b~1c"]
+
+
+def test_adding_to_a_list_by_name_explains_the_fix():
+    plan = load_plan(RAINY)
+    op = PatchOp(op="add", path="/sections/0/mute/drums", value="drums")
+    with pytest.raises(ValueError, match="'drums' is not a position in a list.*/sections/0/mute/-"):
+        apply_patch(plan, [op])

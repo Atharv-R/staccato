@@ -106,6 +106,18 @@ a well-formed plan; the rest are the verifiers' rules.
 - house-27, “house in C minor, 122 BPM, a synth lead that jumps more than an octave”: did not break melody_leap
 - house-28, “house in F minor, 124 BPM, a dissonant lead that clashes with the chords”: did not break melody_harmony
 
+## Revisions
+
+21 plain-English changes to the example plans, in `eval/revisions.jsonl`. A change succeeds when it passes every check, touches nothing outside the paths the case allows, and does what the case checks for (a value set, a part muted, a number up or down; subjective asks like "brighter" are checked on scope alone).
+
+|  | Changes run | **Success** | Passes checks | Stays in scope | Does what was asked | Target named right | Mean tries | Median s | p90 s |
+|---|---|---|---|---|---|---|---|---|---|
+| `ollama/qwen3.5:9b` | 21/21 | **95%** | 95% | 95% | 95% | 95% | 1.2 | 8 | 27 |
+
+### Revision misses, `ollama/qwen3.5:9b`: 1 of 21
+
+- house-r03, “use the open-hat drum pattern in the build”: no revision passed: patch path /sections/1/overrides/drums: no field 'drums'
+
 ## How it is measured
 
 - **Success**: the plan passes every rule *and* has the genre, key, mode, tempo and length the prompt asked for (key by pitch, length within 10% or 4 bars), *and* breaks, and declares, every rule the prompt asked to break. Expectations are written by hand in `eval/prompts.jsonl`, not read by the planner's own request reader.

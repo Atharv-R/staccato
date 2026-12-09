@@ -124,16 +124,30 @@ def _eval(args, settings) -> int:
                 "to resume."
             )
         run_cases(chosen, settings, out, say=lambda line: print(line, flush=True))
+    elif args.eval_command == "revisions":
+        from staccato.eval.revisions import load_revision_cases, run_revisions
+        from staccato.eval.runner import label_for
+
+        if args.model:
+            settings = settings.model_copy(update={"model": args.model})
+        ids = args.ids.split(",") if args.ids else None
+        chosen = [c for c in load_revision_cases(Path(args.revisions)) if not ids or c.id in ids]
+        label = label_for(settings.model) + (f"-{args.label}" if args.label else "")
+        out = results / "revisions" / f"{label}.jsonl"
+        print(f"Revision eval: {len(chosen)} changes with {settings.model} -> {out}")
+        run_revisions(chosen, settings, out, say=lambda line: print(line, flush=True))
     elif args.eval_command == "baseline":
         from staccato.eval.baseline import run_baseline
 
         out = results / "baseline_template.jsonl"
         run_baseline(cases, out, settings.seed)
         print(f"Baseline: {len(cases)} template songs -> {out}")
-    if args.eval_command in ("run", "baseline", "report"):
+    if args.eval_command in ("run", "revisions", "baseline", "report"):
         from staccato.eval.report import write_report
+        from staccato.eval.revisions import load_revision_cases
 
-        for s in write_report(cases, results, Path(args.out), settings.seed):
+        revision_cases = load_revision_cases(Path(args.revisions))
+        for s in write_report(cases, results, Path(args.out), settings.seed, revision_cases):
             print(
                 f"  {s.name}: {s.ran}/{s.total_cases} run, success {_pct(s.success)}, "
                 f"passes every rule {_pct(s.passed)}, first try {_pct(s.first_try)}"
@@ -263,12 +277,17 @@ def main(argv: list[str] | None = None) -> None:
     ev_run.add_argument("--level", choices=["easy", "hard"])
     ev_run.add_argument("--limit", type=int, help="only the first N chosen prompts")
     ev_run.add_argument("--label", help="a name for this run, kept apart from other runs")
+    ev_rev = ev_sub.add_parser("revisions", help="run the reviser on the revision cases (resumes)")
+    ev_rev.add_argument("--model", help="provider/model; default: the one in config.yaml")
+    ev_rev.add_argument("--ids", help="only these cases, comma-separated: pop-r01,house-r02")
+    ev_rev.add_argument("--label", help="a name for this run, kept apart from other runs")
     ev_sub.add_parser("baseline", help="score the no-LLM template baseline (seconds)")
     ev_sub.add_parser("report", help="rewrite eval/RESULTS.md from the saved runs")
     for p in ev_sub.choices.values():
         p.add_argument("--prompts", default="eval/prompts.jsonl")
         p.add_argument("--results", default="eval/results", help="folder of run files")
         p.add_argument("--out", default="eval/RESULTS.md")
+        p.add_argument("--revisions", default="eval/revisions.jsonl")
 
     args = parser.parse_args(argv)
 

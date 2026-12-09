@@ -38,6 +38,12 @@ def apply_ops(data: dict, ops: list[PatchOp]) -> dict:
             target = _step(target, token, op.path)
         if isinstance(target, list):
             if op.op == "add":
+                if last != "-" and not last.isdigit():
+                    end = op.path.rsplit("/", 1)[0] + "/-"
+                    raise ValueError(
+                        f"patch path {op.path}: '{last}' is not a position in a list; use a "
+                        f"number, or - to add at the end (for example {end})"
+                    )
                 index = len(target) if last == "-" else int(last)
                 if not 0 <= index <= len(target):
                     raise ValueError(f"patch path {op.path}: cannot insert at {index}")

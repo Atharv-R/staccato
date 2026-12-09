@@ -95,3 +95,11 @@ def test_revise_command(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "✓ the outro hits harder" in out and "changed: /sections/2/energy" in out
     assert (tmp_path / "out" / "plans" / "lofi_d_minor_rainy_window-r1.json").exists()
+
+
+def test_bars_in_a_change_are_not_the_song_length(settings):
+    # "make the outro 8 bars" is about the outro; the song is not asked to be 8 bars.
+    longer = {"op": "replace", "path": "/sections/2/bars", "value": 8}
+    result = revise(PLAN, "make the outro 8 bars", settings,
+                    ScriptedModel(reply("/sections/2", longer)))  # fmt: skip
+    assert result.passed and result.record.retries == 0
