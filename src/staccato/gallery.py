@@ -230,4 +230,33 @@ def build(settings: Settings, source: Path = Path("web"), site: Path = Path("sit
 
     index = {"songs": songs}
     (site / "gallery.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
+    (site / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages: serve as is
     return site
+
+
+def _git(*args: str, env: dict[str, str] | None = None) -> str:
+    done = subprocess.run(["git", *args], check=True, capture_output=True, text=True, env=env)
+    return done.stdout.strip()
+
+
+def publish(site: Path = Path("site"), branch: str = "gh-pages") -> str:
+    """Commit the built site as the only commit on `branch`, for GitHub Pages.
+
+    The branch holds the site and nothing else, and each publish replaces it (no parent),
+    so old audio never piles up in the repository. Your own branch, files and index are
+    not touched. Push it with `git push --force origin gh-pages`."""
+    import os
+    import tempfile
+
+    if not (site / "gallery.json").exists():
+        raise RuntimeError(f"{site}/ has no gallery.json: build the gallery first")
+    with tempfile.TemporaryDirectory() as scratch:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(scratch) / "index")}
+        _git(f"--work-tree={site.resolve()}", "add", "--all", "--force", ".", env=env)
+        tree = _git("write-tree", env=env)
+    source = _git("rev-parse", "--short", "HEAD")
+    if _git("status", "--porcelain", "--", "web", "src", "eval", "config.yaml"):
+        source += ", with changes not yet committed"
+    commit = _git("commit-tree", tree, "-m", f"Gallery built from {source}")
+    _git("update-ref", f"refs/heads/{branch}", commit)
+    return commit

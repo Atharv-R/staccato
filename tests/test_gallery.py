@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -145,3 +146,45 @@ def test_build_writes_the_page_and_each_song(tmp_path, monkeypatch, no_audio):
     assert after["revision"]["of"] == before["id"]
     assert not any(p.startswith("/request") for p in after["revision"]["changed"])
     assert songs[0]["made"]["tries"]
+
+
+def git(repo: Path, *args: str) -> str:
+    done = subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+    return done.stdout.decode().strip()
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="needs git")
+def test_publish_replaces_the_gh_pages_branch_and_leaves_the_rest(tmp_path, monkeypatch):
+    for name in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{name}_NAME", "Test")
+        monkeypatch.setenv(f"GIT_{name}_EMAIL", "test@example.com")
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    (repo / ".gitignore").write_text("site/\n")
+    git(repo, "add", ".gitignore")
+    git(repo, "commit", "-q", "-m", "start")
+    site = repo / "site"
+    (site / "songs/a").mkdir(parents=True)
+    (site / "gallery.json").write_text("{}")
+    (site / "songs/a/roll.json").write_text("[]")
+    monkeypatch.chdir(repo)
+
+    gallery.publish(Path("site"))
+    (site / "songs/a/roll.json").write_text("[1]")
+    commit = gallery.publish(Path("site"))
+
+    assert git(repo, "rev-parse", "gh-pages") == commit
+    assert git(repo, "ls-tree", "-r", "--name-only", "gh-pages").split() == [
+        "gallery.json",
+        "songs/a/roll.json",
+    ]
+    assert git(repo, "show", "gh-pages:songs/a/roll.json") == "[1]"
+    assert git(repo, "rev-list", "--count", "gh-pages") == "1"  # replaced, not stacked
+    assert git(repo, "branch", "--show-current") == "main"
+    assert git(repo, "status", "--porcelain") == ""
+
+
+def test_publish_needs_a_built_site(tmp_path):
+    with pytest.raises(RuntimeError, match="build the gallery first"):
+        gallery.publish(tmp_path)

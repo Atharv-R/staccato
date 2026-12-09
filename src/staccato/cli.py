@@ -1,6 +1,7 @@
 """The `staccato` command."""
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
@@ -219,12 +220,16 @@ def realize_plan(plan, settings):
     return realize(plan, seed=settings.seed)
 
 
-def _gallery(settings, serve: bool, port: int) -> int:
-    from staccato.gallery import build
+def _gallery(settings, serve: bool, port: int, publish: bool = False) -> int:
+    from staccato import gallery
 
     print("Building the gallery in site/ (rendering each song takes a few seconds)...")
-    site = build(settings)
+    site = gallery.build(settings)
     print(f"✓ wrote {site}/")
+    if publish:
+        commit = gallery.publish(site)
+        print(f"✓ committed site/ as the gh-pages branch ({commit[:7]})")
+        print("  To put it online: git push --force origin gh-pages")
     if serve:
         import functools
         import http.server
@@ -271,6 +276,9 @@ def main(argv: list[str] | None = None) -> None:
     gal = sub.add_parser("gallery", help="build the web player and gallery in site/")
     gal.add_argument("--serve", action="store_true", help="then serve it at 127.0.0.1")
     gal.add_argument("--port", type=int, default=8000)
+    gal.add_argument(
+        "--publish", action="store_true", help="then commit site/ as the gh-pages branch"
+    )
     rv = sub.add_parser("revise", help="change a song plan as you describe, then play it")
     rv.add_argument("plan", help="the song plan JSON file to change")
     rv.add_argument("request", help='the change, e.g. "brighter chorus" or "make it 90 BPM"')
@@ -330,9 +338,9 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(1)
     elif args.command == "gallery":
         try:
-            sys.exit(_gallery(load_settings(args.config), args.serve, args.port))
-        except (RuntimeError, ValueError, FileNotFoundError) as e:
-            print(f"✗ {e}")
+            sys.exit(_gallery(load_settings(args.config), args.serve, args.port, args.publish))
+        except (RuntimeError, ValueError, FileNotFoundError, subprocess.CalledProcessError) as e:
+            print(f"✗ {getattr(e, 'stderr', None) or e}")
             sys.exit(1)
     elif args.command == "revise":
         try:

@@ -109,7 +109,14 @@ after the change, with the rebuilt clips outlined.
 ```sh
 uv run staccato gallery               # build site/ (needs FluidSynth and macOS afconvert)
 uv run staccato gallery --serve       # build, then serve it at http://127.0.0.1:8000
+uv run staccato gallery --publish     # build, then commit site/ as the gh-pages branch
+git push --force origin gh-pages      # put it online with GitHub Pages
 ```
+
+The audio needs FluidSynth and macOS, so the site is built locally rather than in CI.
+`--publish` commits the built site as the only commit on `gh-pages`, replacing the last
+one, so old audio never piles up in the repository; your branch and files are not
+touched. Turn on GitHub Pages once: Settings, Pages, deploy from the `gh-pages` branch.
 
 ## The MCP server
 
