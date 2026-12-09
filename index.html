@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staccato: songs from one sentence</title>
+<meta name="description" content="Songs written by a local language model from one sentence, checked against music theory by code.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <div>
+      <h1>Staccato</h1>
+      <p class="tagline">One sentence in, a theory-checked song out. Every song here was planned by a
+        small local model (qwen3.5, 9B parameters) from the prompt shown, then checked and played by code.</p>
+    </div>
+    <nav class="links" aria-label="Project links">
+      <a href="https://github.com/Atharv-R/staccato">Code</a>
+      <a href="https://github.com/Atharv-R/staccato/blob/main/eval/RESULTS.md">Eval results</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <section id="player" class="player" aria-live="polite">
+    <p class="loading">Loading songs…</p>
+  </section>
+  <nav id="list" class="list" aria-label="Songs"></nav>
+</main>
+
+<footer class="wrap foot">
+  <p>Audio rendered with FluidSynth and the GeneralUser GS SoundFont. The piano roll is drawn
+    from the same notes as the .mid file. The two plans marked as written by hand are examples the
+    revisions start from; nothing the model wrote was edited.</p>
+</footer>
+
+<template id="player-template">
+  <div class="song-head">
+    <p class="facts"></p>
+    <h2 class="title"></h2>
+    <blockquote class="prompt"></blockquote>
+  </div>
+  <div class="transport">
+    <button class="play" type="button" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5v14l11-7z"/><path class="icon-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+    </button>
+    <span class="time">0:00</span>
+    <div class="versions" role="group" aria-label="Version"></div>
+  </div>
+  <div class="roll-wrap">
+    <canvas class="roll" aria-label="Piano roll: every note in the song, one lane per track"></canvas>
+    <canvas class="overlay" aria-hidden="true"></canvas>
+  </div>
+  <ul class="legend"></ul>
+  <audio preload="metadata"></audio>
+  <div class="details">
+    <section class="made"><h3>How it was made</h3><ol class="steps"></ol></section>
+    <section class="music"><h3>Chords</h3><div class="sections"></div><p class="form"></p></section>
+  </div>
+  <p class="downloads"></p>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

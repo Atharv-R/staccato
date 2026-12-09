@@ -1,0 +1,2353 @@
+{
+ "songs": [
+  {
+   "id": "lofi-01",
+   "title": "Rainy Window",
+   "genre": "lofi",
+   "key": "D minor",
+   "bpm": 80,
+   "bars": 52,
+   "prompt": "lo-fi beat in D minor, 80 BPM, sad but hopeful",
+   "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "b",
+    "chorus",
+    "chorus"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.2,
+     "mute": [
+      "melody",
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "D-F-A-C",
+       "beats": 8.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "G-Bb-D-F",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "a",
+     "bars": 8,
+     "energy": 0.45,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii\u00f87",
+       "notes": "E-G-Bb-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "v7",
+       "notes": "A-C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "i7",
+       "notes": "D-F-A-C",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "b",
+     "bars": 8,
+     "energy": 0.55,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "VI",
+       "notes": "Bb-D-F",
+       "beats": 4.0
+      },
+      {
+       "rn": "VII7",
+       "notes": "C-E-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "IIImaj7",
+       "notes": "F-A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "i7",
+       "notes": "D-F-A-C",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "chorus",
+     "bars": 8,
+     "energy": 0.65,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "V7",
+       "notes": "A-C#-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "Bb-Db-F",
+       "beats": 4.0
+      },
+      {
+       "rn": "IVmaj7",
+       "notes": "G-B-D-F#",
+       "beats": 4.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "boom_bap",
+     "kit": "brush"
+    },
+    "bass": {
+     "pattern": "root_whole",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "sevenths",
+     "rhythm": "sustain",
+     "instrument": "electric_piano_2"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "flute"
+    }
+   },
+   "on_purpose": [
+    {
+     "rule": "in_key",
+     "where": "section 'chorus', chord 1",
+     "why": "the major tonic provides a hopeful lift against the sad minor key"
+    },
+    {
+     "rule": "in_key",
+     "where": "section 'chorus', chord 2",
+     "why": "the leading tone creates tension pulling back to i"
+    },
+    {
+     "rule": "in_key",
+     "where": "section 'chorus', chord 3",
+     "why": "borrowing the relative major's flat third creates a bittersweet color"
+    },
+    {
+     "rule": "in_key",
+     "where": "section 'chorus', chord 4",
+     "why": "borrowing the major subdominant adds warmth and brightness to the progression"
+    }
+   ],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 62,
+    "tokens": 10082,
+    "code_fixes": [],
+    "repaired": false
+   },
+   "length": "2:36",
+   "files": {
+    "audio": "songs/lofi-01/audio.m4a",
+    "midi": "songs/lofi-01/song.mid",
+    "plan": "songs/lofi-01/plan.json",
+    "roll": "songs/lofi-01/roll.json"
+   }
+  },
+  {
+   "id": "lofi-24",
+   "title": "Dusty Study",
+   "genre": "lofi",
+   "key": "C minor",
+   "bpm": 80,
+   "bars": 38,
+   "prompt": "chill beats to study to, dusty vinyl crackle and jazzy chords, around 80 BPM",
+   "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.2,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "C-Eb-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "VII7",
+       "notes": "Bb-D-F-Ab",
+       "beats": 4.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 4.0
+      },
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "a",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "C-Eb-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "VII7",
+       "notes": "Bb-D-F-Ab",
+       "beats": 4.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 4.0
+      },
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "b",
+     "bars": 8,
+     "energy": 0.6,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "IIImaj7",
+       "notes": "Eb-G-Bb-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "III7",
+       "notes": "Eb-G-Bb-Db",
+       "beats": 4.0
+      },
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 10,
+     "energy": 0.2,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "VImaj7",
+       "notes": "Ab-C-Eb-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "i7",
+       "notes": "C-Eb-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "IVmaj7",
+       "notes": "F-A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "boom_bap",
+     "kit": "room"
+    },
+    "bass": {
+     "pattern": "root_fifth",
+     "instrument": "finger_bass"
+    },
+    "chords": {
+     "voicing": "sevenths",
+     "rhythm": "sustain",
+     "instrument": "electric_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "vibraphone"
+    }
+   },
+   "on_purpose": [
+    {
+     "rule": "in_key",
+     "where": "section 'b', chord 3",
+     "why": "the major third chord adds a jazzy color typical of lofi, accepting the accidental for style"
+    },
+    {
+     "rule": "in_key",
+     "where": "section 'outro', chord 3",
+     "why": "borrowing the major IV adds a warm, open contrast before resolving to i"
+    }
+   ],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 101,
+    "tokens": 18418,
+    "code_fixes": [
+     "merged 2 identical definitions of section 'a'",
+     "section 'outro': its chords last 20 beats, which do not fit 8 bars; set it to 10 bars"
+    ],
+    "repaired": false
+   },
+   "length": "1:54",
+   "files": {
+    "audio": "songs/lofi-24/audio.m4a",
+    "midi": "songs/lofi-24/song.mid",
+    "plan": "songs/lofi-24/plan.json",
+    "roll": "songs/lofi-24/roll.json"
+   }
+  },
+  {
+   "id": "lofi-29",
+   "title": "Crunchy Lo-Fi",
+   "genre": "lofi",
+   "key": "E minor",
+   "bpm": 80,
+   "bars": 36,
+   "prompt": "lo-fi in E minor, 80 BPM, the melody should rub against the chords with crunchy clashing notes",
+   "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "b"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.25,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "E-G-B-D",
+       "beats": 8.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "A-C-E-G",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "a",
+     "bars": 8,
+     "energy": 0.55,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii\u00f87",
+       "notes": "F#-A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "v7",
+       "notes": "B-D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "i7",
+       "notes": "E-G-B-D",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "b",
+     "bars": 8,
+     "energy": 0.65,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "V7",
+       "notes": "B-D#-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "VI",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "III",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "i7",
+       "notes": "E-G-B-D",
+       "beats": 4.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "boom_bap",
+     "kit": "brush"
+    },
+    "bass": {
+     "pattern": "root_whole",
+     "instrument": "acoustic_bass"
+    },
+    "chords": {
+     "voicing": "sevenths",
+     "rhythm": "sustain",
+     "instrument": "electric_piano_2"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "flute"
+    }
+   },
+   "on_purpose": [
+    {
+     "rule": "in_key",
+     "where": "section 'b', chord 1",
+     "why": "crunchy clash against the melody"
+    },
+    {
+     "rule": "melody_harmony",
+     "where": "section 'a', chord 1 (bar 5)",
+     "why": "intentional dissonance for texture"
+    }
+   ],
+   "warnings": [
+    "melody_harmony (style) at deviations[2]: declares a deviation at section 'b', chord 2, but nothing there breaks it"
+   ],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 50,
+    "tokens": 4393,
+    "code_fixes": [],
+    "repaired": false
+   },
+   "length": "1:48",
+   "files": {
+    "audio": "songs/lofi-29/audio.m4a",
+    "midi": "songs/lofi-29/song.mid",
+    "plan": "songs/lofi-29/plan.json",
+    "roll": "songs/lofi-29/roll.json"
+   }
+  },
+  {
+   "id": "pop-01",
+   "title": "Summer Horizon",
+   "genre": "pop",
+   "key": "G major",
+   "bpm": 120,
+   "bars": 66,
+   "prompt": "upbeat pop song in G major about summer road trips",
+   "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "verse",
+     "bars": 8,
+     "energy": 0.6,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "E-G-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "chorus",
+     "bars": 8,
+     "energy": 0.9,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "E-G-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "C-E-G",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "bridge",
+     "bars": 8,
+     "energy": 0.7,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "E-G-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "C-E-G",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 10,
+     "energy": 0.8,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "E-G-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "C-E-G",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "backbeat",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "pulse_quarters",
+     "instrument": "electric_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "square_lead"
+    }
+   },
+   "on_purpose": [
+    {
+     "rule": "cadence",
+     "where": "section 'outro', chord 4",
+     "why": "Creates a lingering summer vibe that fades out rather than a definitive resolution"
+    }
+   ],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "cadence"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [
+       "cadence"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 92,
+    "tokens": 16992,
+    "code_fixes": [
+     "section 'outro': its chords last 20 beats, which do not fit 8 bars; set it to 10 bars"
+    ],
+    "repaired": false
+   },
+   "length": "2:12",
+   "files": {
+    "audio": "songs/pop-01/audio.m4a",
+    "midi": "songs/pop-01/song.mid",
+    "plan": "songs/pop-01/plan.json",
+    "roll": "songs/pop-01/roll.json"
+   }
+  },
+  {
+   "id": "pop-26",
+   "title": "Hanging In The Air",
+   "genre": "pop",
+   "key": "A major",
+   "bpm": 112,
+   "bars": 55,
+   "prompt": "pop song in A major, 112 BPM, that ends on an unresolved chord, leaving the listener hanging",
+   "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.3,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "A-C#-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "verse",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "F#-A-C#",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "iii",
+       "notes": "C#-E-G#",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "A-C#-E",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "chorus",
+     "bars": 8,
+     "energy": 0.8,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "A-C#-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "E-G#-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "F#-A-C#",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "bridge",
+     "bars": 8,
+     "energy": 0.7,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii",
+       "notes": "B-D-F#",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "E-G#-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "iii",
+       "notes": "C#-E-G#",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 3,
+     "energy": 0.6,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "IV",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "E-G#-B",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "backbeat",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "pulse_quarters",
+     "instrument": "grand_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "saw_lead"
+    }
+   },
+   "on_purpose": [
+    {
+     "rule": "cadence",
+     "where": "section 'outro', chord 2",
+     "why": "User requested an unresolved ending to leave the listener hanging."
+    }
+   ],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 69,
+    "tokens": 10302,
+    "code_fixes": [
+     "section 'outro': its chords last 12 beats, which do not fit 4 bars; set it to 3 bars"
+    ],
+    "repaired": false
+   },
+   "length": "1:58",
+   "files": {
+    "audio": "songs/pop-26/audio.m4a",
+    "midi": "songs/pop-26/song.mid",
+    "plan": "songs/pop-26/plan.json",
+    "roll": "songs/pop-26/roll.json"
+   }
+  },
+  {
+   "id": "pop-28",
+   "title": "Neon Horizon",
+   "genre": "pop",
+   "key": "C major",
+   "bpm": 116,
+   "bars": 55,
+   "prompt": "pop song in C major, 116 BPM, with a surprising flat-six chord (bVI) in the chorus",
+   "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.3,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "verse",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "chorus",
+     "bars": 8,
+     "energy": 0.9,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "bVI",
+       "notes": "Ab-C-Eb",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "bridge",
+     "bars": 8,
+     "energy": 0.6,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 3,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "backbeat",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "pulse_quarters",
+     "instrument": "electric_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "square_lead"
+    }
+   },
+   "on_purpose": [
+    {
+     "rule": "in_key",
+     "where": "section 'chorus', chord 2",
+     "why": "provides a surprising color and emotional lift before resolving to IV"
+    },
+    {
+     "rule": "cadence",
+     "where": "section 'outro', chord 2",
+     "why": "Pop songs typically resolve home, but this creates an open, unresolved feeling at the end"
+    }
+   ],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "cadence"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 76,
+    "tokens": 10513,
+    "code_fixes": [
+     "section 'outro': its chords last 12 beats, which do not fit 4 bars; set it to 3 bars"
+    ],
+    "repaired": false
+   },
+   "length": "1:54",
+   "files": {
+    "audio": "songs/pop-28/audio.m4a",
+    "midi": "songs/pop-28/song.mid",
+    "plan": "songs/pop-28/plan.json",
+    "roll": "songs/pop-28/roll.json"
+   }
+  },
+  {
+   "id": "house-01",
+   "title": "Neon Highway",
+   "genre": "house",
+   "key": "F minor",
+   "bpm": 124,
+   "bars": 56,
+   "prompt": "deep house track in F minor, 124 BPM, late night drive, hypnotic",
+   "form": [
+    "intro",
+    "groove",
+    "breakdown",
+    "groove",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 8,
+     "energy": 0.3,
+     "mute": [
+      "drums"
+     ],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 8.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "Bb-Db-F-Ab",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "groove",
+     "bars": 16,
+     "energy": 0.7,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "i9",
+       "notes": "F-Ab-C-Eb-G",
+       "beats": 8.0
+      },
+      {
+       "rn": "iv9",
+       "notes": "Bb-Db-F-Ab-C",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "breakdown",
+     "bars": 8,
+     "energy": 0.4,
+     "mute": [
+      "drums"
+     ],
+     "chords": [
+      {
+       "rn": "VII7",
+       "notes": "Eb-G-Bb-Db",
+       "beats": 8.0
+      },
+      {
+       "rn": "i7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 8.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "Bb-Db-F-Ab",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "four_floor",
+     "kit": "electronic"
+    },
+    "bass": {
+     "pattern": "octave_pump",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "extended",
+     "rhythm": "stabs_offbeat",
+     "instrument": "organ"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 49,
+    "tokens": 8692,
+    "code_fixes": [],
+    "repaired": false
+   },
+   "length": "1:48",
+   "files": {
+    "audio": "songs/house-01/audio.m4a",
+    "midi": "songs/house-01/song.mid",
+    "plan": "songs/house-01/plan.json",
+    "roll": "songs/house-01/roll.json"
+   }
+  },
+  {
+   "id": "house-24",
+   "title": "Neon Pulse",
+   "genre": "house",
+   "key": "C minor",
+   "bpm": 124,
+   "bars": 40,
+   "prompt": "four-on-the-floor club track with offbeat hats and organ stabs, 124 BPM",
+   "form": [
+    "intro",
+    "build",
+    "drop",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "C-Eb-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "build",
+     "bars": 8,
+     "energy": 0.7,
+     "mute": [
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "v7",
+       "notes": "G-Bb-D-F",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "drop",
+     "bars": 16,
+     "energy": 0.9,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "C-Eb-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "iv7",
+       "notes": "F-Ab-C-Eb",
+       "beats": 4.0
+      },
+      {
+       "rn": "ii\u00f87",
+       "notes": "D-F-Ab-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "v7",
+       "notes": "G-Bb-D-F",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 8,
+     "energy": 0.6,
+     "mute": [
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "i7",
+       "notes": "C-Eb-G-Bb",
+       "beats": 4.0
+      },
+      {
+       "rn": "v7",
+       "notes": "G-Bb-D-F",
+       "beats": 4.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "four_floor",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "sevenths",
+     "rhythm": "stabs_offbeat",
+     "instrument": "electric_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "vibraphone"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 88,
+    "tokens": 10517,
+    "code_fixes": [],
+    "repaired": false
+   },
+   "length": "1:17",
+   "files": {
+    "audio": "songs/house-24/audio.m4a",
+    "midi": "songs/house-24/song.mid",
+    "plan": "songs/house-24/plan.json",
+    "roll": "songs/house-24/roll.json"
+   }
+  },
+  {
+   "id": "house-25",
+   "title": "Sunrise Horizon",
+   "genre": "house",
+   "key": "G major",
+   "bpm": 124,
+   "bars": 64,
+   "prompt": "something for a DJ set at sunrise, steady kick on every beat, in G major",
+   "form": [
+    "intro",
+    "build",
+    "drop",
+    "breakdown",
+    "drop",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [
+      "melody",
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "build",
+     "bars": 8,
+     "energy": 0.7,
+     "mute": [
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "ii",
+       "notes": "A-C-E",
+       "beats": 2.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 2.0
+      },
+      {
+       "rn": "vi",
+       "notes": "E-G-B",
+       "beats": 2.0
+      },
+      {
+       "rn": "IV",
+       "notes": "C-E-G",
+       "beats": 2.0
+      }
+     ]
+    },
+    {
+     "name": "drop",
+     "bars": 16,
+     "energy": 0.95,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "E-G-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "C-E-G",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "breakdown",
+     "bars": 8,
+     "energy": 0.3,
+     "mute": [
+      "drums"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [
+      "bass"
+     ],
+     "chords": [
+      {
+       "rn": "V",
+       "notes": "D-F#-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "four_floor",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "synth_bass"
+    },
+    "chords": {
+     "voicing": "sevenths",
+     "rhythm": "stabs_offbeat",
+     "instrument": "electric_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "vibraphone"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [
+       "in_key"
+      ],
+      "notes": []
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 91,
+    "tokens": 10389,
+    "code_fixes": [
+     "merged 2 identical definitions of section 'drop'"
+    ],
+    "repaired": false
+   },
+   "length": "2:04",
+   "files": {
+    "audio": "songs/house-25/audio.m4a",
+    "midi": "songs/house-25/song.mid",
+    "plan": "songs/house-25/plan.json",
+    "roll": "songs/house-25/roll.json"
+   }
+  },
+  {
+   "id": "pop-r01-before",
+   "title": "Bright Lights",
+   "genre": "pop",
+   "key": "C major",
+   "bpm": 118,
+   "bars": 56,
+   "prompt": "upbeat pop song in C major",
+   "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.4,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 8.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "verse",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "chorus",
+     "bars": 8,
+     "energy": 0.9,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "bridge",
+     "bars": 8,
+     "energy": 0.6,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 4,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "backbeat",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "pick_bass"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "pulse_quarters",
+     "instrument": "grand_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "square_lead"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "hand"
+   },
+   "length": "1:54",
+   "files": {
+    "audio": "songs/pop-r01-before/audio.m4a",
+    "midi": "songs/pop-r01-before/song.mid",
+    "plan": "songs/pop-r01-before/plan.json",
+    "roll": "songs/pop-r01-before/roll.json"
+   },
+   "revised_as": "pop-r01-after"
+  },
+  {
+   "id": "pop-r01-after",
+   "title": "Bright Lights",
+   "genre": "pop",
+   "key": "C major",
+   "bpm": 118,
+   "bars": 56,
+   "prompt": "upbeat pop song in C major",
+   "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 4,
+     "energy": 0.4,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 8.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "verse",
+     "bars": 8,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "chorus",
+     "bars": 8,
+     "energy": 0.9,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "IVmaj7",
+       "notes": "F-A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi7",
+       "notes": "A-C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "iii",
+       "notes": "E-G-B",
+       "beats": 4.0
+      },
+      {
+       "rn": "viio",
+       "notes": "B-D-F",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "bridge",
+     "bars": 8,
+     "energy": 0.6,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "ii",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "A-C-E",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 4,
+     "energy": 0.5,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "IV",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "G-B-D",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "C-E-G",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "backbeat",
+     "kit": "standard"
+    },
+    "bass": {
+     "pattern": "root_eighths",
+     "instrument": "pick_bass"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "pulse_quarters",
+     "instrument": "grand_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "square_lead"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [],
+      "notes": [
+       "in_key at section 'chorus', chord 2: VI7 (A-C#-E-G) uses C#, which is not in C major Fix: use vi7 (A-C-E-G) to stay in key, or keep VI7 and declare it in deviat",
+       "in_key at section 'chorus', chord 3: III (E-G#-B) uses G#, which is not in C major Fix: use iii (E-G-B) to stay in key, or keep III and declare it in deviations"
+      ]
+     },
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 18,
+    "tokens": 8543,
+    "code_fixes": [],
+    "repaired": false
+   },
+   "revision": {
+    "text": "brighter chorus",
+    "of": "pop-r01-before",
+    "target": "/sections/2",
+    "changed": [
+     "/sections/2/chords/0/rn",
+     "/sections/2/chords/1/rn",
+     "/sections/2/chords/2/rn",
+     "/sections/2/chords/3/rn"
+    ],
+    "rebuilt": [
+     "bass/03_chorus",
+     "bass/05_chorus",
+     "bass/07_chorus",
+     "bass/08_outro",
+     "chords/03_chorus",
+     "chords/05_chorus",
+     "chords/07_chorus",
+     "melody/03_chorus",
+     "melody/05_chorus",
+     "melody/07_chorus"
+    ]
+   },
+   "length": "1:54",
+   "files": {
+    "audio": "songs/pop-r01-after/audio.m4a",
+    "midi": "songs/pop-r01-after/song.mid",
+    "plan": "songs/pop-r01-after/plan.json",
+    "roll": "songs/pop-r01-after/roll.json"
+   }
+  },
+  {
+   "id": "house-r01-before",
+   "title": "Sunrise",
+   "genre": "house",
+   "key": "F major",
+   "bpm": 124,
+   "bars": 64,
+   "prompt": "uplifting piano house, festival sunrise, 124 BPM",
+   "form": [
+    "intro",
+    "build",
+    "drop",
+    "build",
+    "drop",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 8,
+     "energy": 0.4,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 8.0
+      },
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "build",
+     "bars": 8,
+     "energy": 0.65,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "C-E-G",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "drop",
+     "bars": 16,
+     "energy": 0.95,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 8,
+     "energy": 0.4,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 8.0
+      },
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "four_floor",
+     "kit": "electronic"
+    },
+    "bass": {
+     "pattern": "root_offbeat",
+     "instrument": "synth_bass_2"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "stabs_offbeat",
+     "instrument": "bright_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "bright_piano"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "hand"
+   },
+   "length": "2:04",
+   "files": {
+    "audio": "songs/house-r01-before/audio.m4a",
+    "midi": "songs/house-r01-before/song.mid",
+    "plan": "songs/house-r01-before/plan.json",
+    "roll": "songs/house-r01-before/roll.json"
+   },
+   "revised_as": "house-r01-after"
+  },
+  {
+   "id": "house-r01-after",
+   "title": "Sunrise",
+   "genre": "house",
+   "key": "F major",
+   "bpm": 124,
+   "bars": 64,
+   "prompt": "uplifting piano house, festival sunrise, 124 BPM",
+   "form": [
+    "intro",
+    "build",
+    "drop",
+    "build",
+    "drop",
+    "outro"
+   ],
+   "sections": [
+    {
+     "name": "intro",
+     "bars": 8,
+     "energy": 0.4,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 8.0
+      },
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 8.0
+      }
+     ]
+    },
+    {
+     "name": "build",
+     "bars": 8,
+     "energy": 0.65,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "vi",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 4.0
+      },
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "C-E-G",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "drop",
+     "bars": 16,
+     "energy": 1.0,
+     "mute": [],
+     "chords": [
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 4.0
+      },
+      {
+       "rn": "V",
+       "notes": "C-E-G",
+       "beats": 4.0
+      },
+      {
+       "rn": "vi",
+       "notes": "D-F-A",
+       "beats": 4.0
+      },
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 4.0
+      }
+     ]
+    },
+    {
+     "name": "outro",
+     "bars": 8,
+     "energy": 0.4,
+     "mute": [
+      "melody"
+     ],
+     "chords": [
+      {
+       "rn": "IV",
+       "notes": "Bb-D-F",
+       "beats": 8.0
+      },
+      {
+       "rn": "I",
+       "notes": "F-A-C",
+       "beats": 8.0
+      }
+     ]
+    }
+   ],
+   "parts": {
+    "drums": {
+     "pattern": "four_floor",
+     "kit": "electronic"
+    },
+    "bass": {
+     "pattern": "root_offbeat",
+     "instrument": "synth_bass_2"
+    },
+    "chords": {
+     "voicing": "triads",
+     "rhythm": "stabs_offbeat",
+     "instrument": "bright_piano"
+    },
+    "melody": {
+     "pitch_range": "mid",
+     "instrument": "bright_piano"
+    }
+   },
+   "on_purpose": [],
+   "warnings": [],
+   "passes": true,
+   "made": {
+    "by": "ollama/qwen3.5:9b",
+    "tries": [
+     {
+      "broke": [],
+      "notes": []
+     }
+    ],
+    "seconds": 9,
+    "tokens": 3845,
+    "code_fixes": [],
+    "repaired": false
+   },
+   "revision": {
+    "text": "make the drop hit harder",
+    "of": "house-r01-before",
+    "target": "/sections/2",
+    "changed": [
+     "/sections/2/energy"
+    ],
+    "rebuilt": [
+     "drums/03_drop",
+     "drums/05_drop",
+     "bass/03_drop",
+     "bass/05_drop",
+     "chords/03_drop",
+     "chords/05_drop",
+     "melody/03_drop",
+     "melody/05_drop"
+    ]
+   },
+   "length": "2:04",
+   "files": {
+    "audio": "songs/house-r01-after/audio.m4a",
+    "midi": "songs/house-r01-after/song.mid",
+    "plan": "songs/house-r01-after/plan.json",
+    "roll": "songs/house-r01-after/roll.json"
+   }
+  }
+ ]
+}

@@ -1,0 +1,175 @@
+{
+  "title": "Sunrise",
+  "request": {
+    "text": "uplifting piano house, festival sunrise, 124 BPM",
+    "genre": "house",
+    "bpm": 124,
+    "mood": [
+      "uplifting",
+      "euphoric"
+    ]
+  },
+  "genre": "house",
+  "key": "F",
+  "mode": "major",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 8.0
+        },
+        {
+          "rn": "IV",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "minimal"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.65,
+      "chords": [
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "minimal"
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.95,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open",
+        "melody_octave": 1
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "IV",
+          "beats": 8.0
+        },
+        {
+          "rn": "I",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "build",
+    "drop",
+    "build",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "kit": "electronic"
+    },
+    "bass": {
+      "pattern": "root_offbeat",
+      "instrument": "synth_bass_2"
+    },
+    "chords": {
+      "rhythm": "stabs_offbeat",
+      "instrument": "bright_piano",
+      "mix": {
+        "volume": 0.75,
+        "reverb": 0.35
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 0.5
+        },
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 3,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "repeat",
+        "resolve"
+      ],
+      "instrument": "bright_piano",
+      "mix": {
+        "pan": 0.15,
+        "reverb": 0.4
+      }
+    }
+  }
+}

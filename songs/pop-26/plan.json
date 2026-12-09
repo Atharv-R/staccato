@@ -1,0 +1,190 @@
+{
+  "title": "Hanging In The Air",
+  "request": {
+    "text": "pop song in A major, 112 BPM, that ends on an unresolved chord, leaving the listener hanging",
+    "genre": "pop",
+    "key": "A",
+    "mode": "major",
+    "bpm": 112
+  },
+  "genre": "pop",
+  "key": "A",
+  "mode": "major",
+  "bpm": 112,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "iii",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "half_time"
+      }
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.8,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "bridge",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "ii",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "iii",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 3,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "instrument": "grand_piano",
+      "mix": {
+        "volume": 0.7,
+        "pan": -0.1
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 4,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "vary_rhythm",
+        "repeat"
+      ],
+      "instrument": "saw_lead",
+      "mix": {
+        "volume": 0.85,
+        "reverb": 0.3
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "cadence",
+      "section": "outro",
+      "chord": 2,
+      "what": "Section ends on V7 (E7), which contains G# (not in A major natural scale) and resolves nowhere.",
+      "why": "User requested an unresolved ending to leave the listener hanging."
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "title": "Neon Horizon",
+  "request": {
+    "text": "pop song in C major, 116 BPM, with a surprising flat-six chord (bVI) in the chorus",
+    "genre": "pop",
+    "key": "C",
+    "mode": "major",
+    "bpm": 116
+  },
+  "genre": "pop",
+  "key": "C",
+  "mode": "major",
+  "bpm": 116,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "half_time"
+      }
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "bVI",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "bridge",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "ii",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 3,
+      "chords": [
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "mix": {
+        "volume": 0.75,
+        "pan": -0.1,
+        "reverb": 0.3
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 3,
+          "beats": 1.0
+        },
+        {
+          "degree": 2,
+          "beats": 0.5
+        },
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "vary_rhythm",
+        "step_up",
+        "resolve"
+      ],
+      "instrument": "square_lead",
+      "mix": {
+        "volume": 0.85,
+        "pan": 0.1
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 2,
+      "what": "bVI (Ab major) uses Ab, which is not in C natural major",
+      "why": "provides a surprising color and emotional lift before resolving to IV"
+    },
+    {
+      "rule": "cadence",
+      "section": "outro",
+      "chord": 2,
+      "what": "Song ends on V (G-B-D) instead of resolving to tonic I",
+      "why": "Pop songs typically resolve home, but this creates an open, unresolved feeling at the end"
+    }
+  ]
+}

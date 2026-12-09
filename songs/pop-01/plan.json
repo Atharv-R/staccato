@@ -1,0 +1,201 @@
+{
+  "title": "Summer Horizon",
+  "request": {
+    "text": "upbeat pop song in G major about summer road trips",
+    "genre": "pop",
+    "key": "G",
+    "mode": "major"
+  },
+  "genre": "pop",
+  "key": "G",
+  "mode": "major",
+  "bpm": 120,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "backbeat"
+      }
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor",
+        "melody_octave": 1
+      }
+    },
+    {
+      "name": "bridge",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "ii",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 10,
+      "energy": 0.8,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "mix": {
+        "volume": 0.75,
+        "pan": -0.1
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 4,
+          "beats": 0.5
+        },
+        {
+          "degree": 2,
+          "beats": 1.0
+        },
+        {
+          "degree": 1,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "vary_rhythm",
+        "resolve"
+      ],
+      "instrument": "square_lead",
+      "mix": {
+        "volume": 0.85,
+        "reverb": 0.3
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "cadence",
+      "section": "outro",
+      "chord": 4,
+      "what": "Song ends on IV (C-E-G) instead of resolving to I (G-B-D)",
+      "why": "Creates a lingering summer vibe that fades out rather than a definitive resolution"
+    }
+  ]
+}

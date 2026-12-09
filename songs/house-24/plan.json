@@ -1,0 +1,162 @@
+{
+  "title": "Neon Pulse",
+  "request": {
+    "text": "four-on-the-floor club track with offbeat hats and organ stabs, 124 BPM",
+    "genre": "house",
+    "key": "C",
+    "mode": "minor",
+    "bpm": 124
+  },
+  "genre": "house",
+  "key": "C",
+  "mode": "minor",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open",
+        "melody_octave": 1
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "build",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "mix": {
+        "volume": 0.9,
+        "reverb": 0.1
+      }
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass",
+      "mix": {
+        "pan": -0.2,
+        "reverb": 0.0
+      }
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "rhythm": "stabs_offbeat",
+      "mix": {
+        "volume": 0.7,
+        "pan": 0.2,
+        "reverb": 0.4
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 6,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 2.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "resolve"
+      ],
+      "mix": {
+        "volume": 0.65,
+        "reverb": 0.3
+      }
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "title": "Dusty Study",
+  "request": {
+    "text": "chill beats to study to, dusty vinyl crackle and jazzy chords, around 80 BPM",
+    "genre": "lofi",
+    "key": "C",
+    "mode": "minor",
+    "bpm": 80
+  },
+  "genre": "lofi",
+  "key": "C",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.2,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "b",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "III7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 10,
+      "energy": 0.2,
+      "chords": [
+        {
+          "rn": "VImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IVmaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "room",
+      "mix": {
+        "volume": 0.6
+      }
+    },
+    "bass": {
+      "pattern": "root_fifth"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "mix": {
+        "pan": -0.2,
+        "reverb": 0.5
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 2,
+          "beats": 0.5
+        },
+        {
+          "degree": 1,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "vary_rhythm",
+        "step_down",
+        "resolve"
+      ],
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.2,
+        "reverb": 0.3
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "b",
+      "chord": 3,
+      "what": "III7 (Eb-G-Bb-Db) uses Db, which is not in C natural minor",
+      "why": "the major third chord adds a jazzy color typical of lofi, accepting the accidental for style"
+    },
+    {
+      "rule": "in_key",
+      "section": "outro",
+      "chord": 3,
+      "what": "IVmaj7 (F-A-C-E) uses A and E, which are not in C natural minor",
+      "why": "borrowing the major IV adds a warm, open contrast before resolving to i"
+    }
+  ]
+}

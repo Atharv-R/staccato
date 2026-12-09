@@ -1,0 +1,93 @@
+/* Staccato's gallery. A DAW-like piano roll on a calm page; track colours match the
+   build plan (melody orange, chords violet, bass blue, drums yellow). No web fonts. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #111316);
+  --panel: light-dark(#f4f5f7, #191c21);
+  --ink: light-dark(#121417, #eceef1);
+  --mute: light-dark(#5a606b, #a5abb5);
+  --line: light-dark(#e2e4e8, #2a2e35);
+  --link: light-dark(#1f4fd6, #93b2ff);
+  --accent: #e2683c;
+  --roll-bg: #15171b;
+  --roll-line: #262a31;
+  --melody: #f08a5d;
+  --chords: #b39af0;
+  --bass: #7fa6f5;
+  --drums: #f2c94c;
+  --radius: 10px;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--link); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-inline: max(4vw, 16px); }
+
+.top { border-bottom: 1px solid var(--line); padding-block: 22px 18px; }
+.top-row { display: flex; gap: 12px 32px; align-items: end; justify-content: space-between; flex-wrap: wrap; }
+h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.02em; }
+.tagline { margin: 0; color: var(--mute); max-width: 68ch; }
+.links { display: flex; gap: 18px; font-weight: 500; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; padding-block: 24px; align-items: start; }
+
+/* --- song list ----------------------------------------------------------------- */
+.list { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.list h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mute); margin: 18px 0 8px; }
+.list h3:first-child { margin-top: 0; }
+.card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--panel); border: 1px solid transparent; border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.card:hover { border-color: var(--line); }
+.card[aria-current="true"] { border-color: var(--accent); }
+.card b { display: block; font-size: 15px; }
+.card span { display: block; color: var(--mute); font-size: 13.5px; line-height: 1.4; margin-top: 2px; }
+.card:focus-visible, button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* --- player --------------------------------------------------------------------- */
+.song-head .facts { margin: 0; color: var(--mute); font-size: 14px; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--panel); color: var(--ink); font-weight: 600; margin-right: 6px; }
+.title { margin: 4px 0 6px; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.015em; line-height: 1.15; }
+.prompt { margin: 0 0 16px; font-size: 18px; color: var(--ink); quotes: "“" "”"; }
+.prompt::before { content: open-quote; } .prompt::after { content: close-quote; }
+
+.transport { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; flex-wrap: wrap; }
+.play { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.play svg { width: 24px; height: 24px; fill: currentColor; }
+.play .icon-pause, .play[aria-pressed="true"] .icon-play { display: none; }
+.play[aria-pressed="true"] .icon-pause { display: inline; }
+.time { font-variant-numeric: tabular-nums; color: var(--mute); min-width: 7ch; }
+.versions { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.versions:empty { display: none; }
+.versions button { font: inherit; font-size: 14px; border: 0; padding: 6px 14px; background: transparent; color: var(--ink); cursor: pointer; min-height: 36px; }
+.versions button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+.roll-wrap { position: relative; height: clamp(260px, 42vh, 420px); border-radius: var(--radius); overflow: hidden; background: var(--roll-bg); cursor: pointer; }
+.roll-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+
+.details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 36px; margin-top: 24px; }
+.details h3 { font-size: 16px; margin: 0 0 8px; }
+.steps { margin: 0; padding-left: 20px; }
+.steps li { margin-bottom: 8px; }
+.steps .sub { display: block; color: var(--mute); font-size: 14px; }
+.rule { white-space: nowrap; }
+.sections { display: grid; gap: 8px; }
+.section b { font-size: 14px; }
+.section .bars { color: var(--mute); font-size: 13px; margin-left: 6px; }
+.section .chords { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.section .chords span { background: var(--panel); border-radius: 6px; padding: 1px 7px; font-size: 13.5px; }
+.section .chords small { color: var(--mute); }
+.form { color: var(--mute); font-size: 14px; margin: 10px 0 0; }
+.downloads { margin-top: 20px; font-size: 14px; color: var(--mute); }
+.downloads a { margin-right: 14px; }
+.foot { color: var(--mute); font-size: 13.5px; border-top: 1px solid var(--line); padding-block: 18px 32px; }
+.loading { color: var(--mute); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .list { position: static; max-height: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 0 10px; }
+  .list h3 { grid-column: 1 / -1; }
+  .details { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

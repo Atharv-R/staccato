@@ -1,0 +1,197 @@
+{
+  "title": "Sunrise Horizon",
+  "request": {
+    "text": "something for a DJ set at sunrise, steady kick on every beat, in G major",
+    "genre": "house",
+    "key": "G",
+    "mode": "major",
+    "bpm": 124
+  },
+  "genre": "house",
+  "key": "G",
+  "mode": "major",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody",
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "ii",
+          "beats": 2.0
+        },
+        {
+          "rn": "V",
+          "beats": 2.0
+        },
+        {
+          "rn": "vi",
+          "beats": 2.0
+        },
+        {
+          "rn": "IV",
+          "beats": 2.0
+        }
+      ],
+      "mute": [
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.95,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "breakdown",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "build",
+    "drop",
+    "breakdown",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "mix": {
+        "volume": 0.9,
+        "reverb": 0.1
+      }
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass",
+      "mix": {
+        "reverb": 0.05
+      }
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "rhythm": "stabs_offbeat",
+      "mix": {
+        "volume": 0.7,
+        "pan": -0.2,
+        "reverb": 0.3
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 7,
+          "beats": 0.5
+        },
+        {
+          "degree": 2,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "vary_rhythm",
+        "resolve"
+      ],
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.2,
+        "reverb": 0.4
+      }
+    }
+  }
+}

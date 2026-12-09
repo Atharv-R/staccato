@@ -1,0 +1,158 @@
+{
+  "title": "Crunchy Lo-Fi",
+  "request": {
+    "text": "lo-fi in E minor, 80 BPM, the melody should rub against the chords with crunchy clashing notes",
+    "genre": "lofi",
+    "key": "E",
+    "mode": "minor",
+    "bpm": 80
+  },
+  "genre": "lofi",
+  "key": "E",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.25,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 8,
+      "energy": 0.55,
+      "chords": [
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "b",
+      "bars": 8,
+      "energy": 0.65,
+      "chords": [
+        {
+          "rn": "V7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VI",
+          "beats": 4.0
+        },
+        {
+          "rn": "III",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "b"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "brush"
+    },
+    "bass": {
+      "pattern": "root_whole",
+      "instrument": "acoustic_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "instrument": "electric_piano_2",
+      "mix": {
+        "volume": 0.7,
+        "reverb": 0.45
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 2,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "resolve"
+      ],
+      "instrument": "flute",
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.25,
+        "reverb": 0.5
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "b",
+      "chord": 1,
+      "what": "V7 (B7) uses G#, which is not in E natural minor (uses G natural)",
+      "why": "crunchy clash against the melody"
+    },
+    {
+      "rule": "melody_harmony",
+      "section": "a",
+      "chord": 1,
+      "what": "Melody plays degree 6 (C#) over iiø7 (F C G B), creating a major second clash",
+      "why": "intentional dissonance for texture"
+    },
+    {
+      "rule": "melody_harmony",
+      "section": "b",
+      "chord": 2,
+      "what": "Melody plays degree 6 (C#) over VI (C), creating a minor second clash",
+      "why": "intentional dissonance for texture"
+    }
+  ]
+}

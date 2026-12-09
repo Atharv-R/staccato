@@ -1,0 +1,121 @@
+{
+  "title": "Neon Highway",
+  "request": {
+    "text": "deep house track in F minor, 124 BPM, late night drive, hypnotic",
+    "genre": "house",
+    "key": "F",
+    "mode": "minor",
+    "bpm": 124,
+    "mood": [
+      "late night drive",
+      "hypnotic"
+    ]
+  },
+  "genre": "house",
+  "key": "F",
+  "mode": "minor",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ],
+      "overrides": {
+        "drum_pattern": "minimal"
+      }
+    },
+    {
+      "name": "groove",
+      "bars": 16,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "i9",
+          "beats": 8.0
+        },
+        {
+          "rn": "iv9",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "breakdown",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "VII7",
+          "beats": 8.0
+        },
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 8.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "minimal"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "groove",
+    "breakdown",
+    "groove",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "kit": "electronic",
+      "mix": {
+        "volume": 0.85,
+        "reverb": 0.1
+      }
+    },
+    "bass": {
+      "pattern": "octave_pump",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "voicing": "extended",
+      "rhythm": "stabs_offbeat",
+      "instrument": "organ",
+      "mix": {
+        "volume": 0.65,
+        "reverb": 0.4
+      }
+    }
+  }
+}
