@@ -509,7 +509,7 @@
           "type": "string"
         },
         "path": {
-          "pattern": "^/",
+          "pattern": "^/.*",
           "title": "Path",
           "type": "string"
         },

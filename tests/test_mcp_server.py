@@ -16,7 +16,7 @@ RAINY = "examples/plans/good/lofi_d_minor_rainy_window.json"
 POP = "examples/plans/good/pop_c_major_bright_lights.json"
 TOOLS = {
     "list_plans", "open_plan", "list_songs", "get_song", "get_clip", "set_clip_notes",
-    "set_mix", "set_tempo", "verify", "undo", "export",
+    "set_mix", "set_tempo", "verify", "undo", "export", "get_plan", "revise_plan",
 }  # fmt: skip
 
 
@@ -130,3 +130,23 @@ def test_serve_speaks_mcp_over_stdio():
 
     tools, title = run(params, steps)
     assert tools == TOOLS and title == "Rainy Window"
+
+
+def test_revise_plan_through_mcp(server):
+    async def steps(client):
+        await client.call_tool("open_plan", {"path": RAINY})
+        song = "lofi_d_minor_rainy_window"
+        plan = (await client.call_tool("get_plan", {"song_id": song})).structured_content
+        ops = [{"op": "replace", "path": "/sections/2/energy", "value": 0.8}]
+        done = await client.call_tool("revise_plan", {"song_id": song, "target": "/sections/2",
+                                                      "ops": ops})  # fmt: skip
+        wide = await client.call_tool("revise_plan", {"song_id": song, "target": "/sections/2",
+                                                      "ops": [{"op": "replace", "path": "/bpm",
+                                                               "value": 90}]})  # fmt: skip
+        return plan, done.structured_content, wide
+
+    plan, done, wide = run(server, steps)
+    assert [s["name"] for s in plan["sections"]] == ["intro", "a", "outro"]
+    assert done["changed"] == ["/sections/2/energy"] and done["passed"]
+    assert "drums/04_outro" in done["rebuilt"]  # energy changes how hard the drums hit
+    assert wide.is_error and "outside the target" in wide.content[0].text

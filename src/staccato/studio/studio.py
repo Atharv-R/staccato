@@ -8,7 +8,8 @@ go through here so that three things always happen together:
 3. the verifiers check the result, and the report comes back with the edit.
 
 Tempo and mix live in both the plan and the session, and are kept in step. Notes live
-only in the session: edited notes are kept until the plan is realized again.
+only in the session. A revision of the plan rebuilds only the clips whose notes it
+changes, so notes edited by hand elsewhere are kept.
 """
 
 from dataclasses import dataclass, field
@@ -18,10 +19,61 @@ from staccato.config import Settings
 from staccato.realize import realize
 from staccato.schema import Mix, SongPlan, load_plan
 from staccato.schema.models import PatchOp
-from staccato.schema.patch import apply_patch
+from staccato.schema.patch import apply_patch, changed_paths, scope_problems
 from staccato.session.model import Clip, Note, Session, Track
 from staccato.studio.backend import Backend, MidiFileBackend
 from staccato.verify import Report, verify
+
+
+@dataclass
+class Revised:
+    plan: SongPlan
+    session: Session
+    changed: list[str]  # JSON Pointers into the plan
+    rebuilt: list[str]  # clips whose notes changed, as "track/clip"
+
+
+def follow_request(old: SongPlan, new: SongPlan) -> SongPlan:
+    """The person's newest words win: if a revision changes the tempo, key, mode or
+    length the original request pinned, the request now asks for the new value. Without
+    this, "make it faster" would break the request_honoured rule."""
+    req = new.request.model_copy()
+    for name in ("bpm", "key", "mode", "genre"):
+        if getattr(req, name) is not None and getattr(new, name) != getattr(old, name):
+            setattr(req, name, getattr(new, name))
+    if req.length_bars is not None and new.total_bars != old.total_bars:
+        req.length_bars = new.total_bars
+    return new.model_copy(update={"request": req})
+
+
+def rebuild_changed(current: Session, old: SongPlan, new: SongPlan, seed: int) -> Revised:
+    """Realize the new plan, but keep each current clip whose notes the revision does not
+    change (compared with the old plan realized fresh), so hand edits survive."""
+    before, after = realize(old, seed=seed), realize(new, seed=seed)
+    kept = {(t.name, c.name): c for t in current.tracks for c in t.clips}
+    fresh = {(t.name, c.name): c for t in before.tracks for c in t.clips}
+    rebuilt = []
+    for track in after.tracks:
+        for i, clip in enumerate(track.clips):
+            key = (track.name, clip.name)
+            if key in kept and fresh.get(key) == clip:
+                track.clips[i] = kept[key].model_copy(deep=True)
+            else:
+                rebuilt.append(f"{track.name}/{clip.name}")
+    changed = changed_paths(old.model_dump(mode="json"), new.model_dump(mode="json"))
+    return Revised(new, after, changed, rebuilt)
+
+
+def revise_plan(plan: SongPlan, ops: list[PatchOp], target: str) -> SongPlan:
+    """Apply a revision: every op inside `target`, the result valid. Raises ValueError
+    (or pydantic's ValidationError) with what is wrong."""
+    problems = scope_problems(plan.model_dump(mode="json"), ops, target)
+    if problems:
+        raise ValueError("; ".join(problems))
+    new = apply_patch(plan, ops)
+    if new == plan:
+        raise ValueError("the patch changes nothing")
+    return follow_request(plan, new)
 
 
 @dataclass
@@ -141,6 +193,18 @@ class Studio:
         song.session.bpm = bpm
         song.backend.set_tempo(bpm)
         return self.verify(song_id)
+
+    def revise(self, song_id: str, ops: list, target: str) -> tuple[Revised, Report]:
+        """Change the plan with JSON Patch ops, all inside `target` (a JSON Pointer such
+        as /sections/2 or /parts/drums), then rebuild only the clips that change."""
+        song = self.song(song_id)
+        parsed = [op if isinstance(op, PatchOp) else PatchOp.model_validate(op) for op in ops]
+        new_plan = revise_plan(song.plan, parsed, target)
+        revised = rebuild_changed(song.session, song.plan, new_plan, self.settings.seed)
+        self._remember(song, f"revision of {target}")
+        song.plan, song.session = revised.plan, revised.session
+        song.backend.load(song.session)
+        return revised, self.verify(song_id)
 
     def undo(self, song_id: str) -> str:
         """Undo the last edit. Returns what was undone."""

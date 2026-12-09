@@ -178,3 +178,47 @@ def test_export_writes_the_edited_song(studio):
 def test_midi_backend_needs_a_session_first(tmp_path):
     with pytest.raises(RuntimeError, match="nothing loaded"):
         MidiFileBackend(tmp_path / "x").save()
+
+
+# --- revising the plan -------------------------------------------------------------------
+
+RAINY_PLAN = "examples/plans/good/lofi_d_minor_rainy_window.json"
+OUTRO_CHORDS = [
+    {"op": "replace", "path": "/sections/2/chords/0/rn", "value": "iiø7"},
+]
+
+
+def test_a_revision_rebuilds_only_the_clips_it_changes(studio):
+    song = studio.open_plan(RAINY_PLAN)
+    # A hand edit in the first verse must survive a revision of the outro.
+    studio.set_clip_notes(song.id, "melody", "02_a", [{"pitch": 74, "start": 0, "length": 1,
+                                                      "velocity": 90}])  # fmt: skip
+    revised, report = studio.revise(song.id, OUTRO_CHORDS, "/sections/2")
+    assert revised.changed == ["/sections/2/chords/0/rn"]
+    # A new first chord in the outro: its chords and bass change. The drums do not, and
+    # neither does the melody, which only moves notes that would clash with a chord.
+    assert sorted(revised.rebuilt) == ["bass/04_outro", "chords/04_outro"]
+    assert len(studio.clip(song.id, "melody", "02_a").notes) == 1  # the hand edit is kept
+    assert report.passed
+
+
+def test_a_revision_outside_its_target_is_refused_and_nothing_changes(studio):
+    song = studio.open_plan(RAINY_PLAN)
+    before = song.plan
+    with pytest.raises(ValueError, match="outside the target /sections/2"):
+        studio.revise(song.id, [*OUTRO_CHORDS, {"op": "replace", "path": "/bpm", "value": 90}],
+                      "/sections/2")  # fmt: skip
+    with pytest.raises(ValueError, match="changes nothing"):
+        studio.revise(song.id, [{"op": "replace", "path": "/bpm", "value": 80}], "/bpm")
+    assert studio.song(song.id).plan == before and not studio.song(song.id).history
+
+
+def test_the_newest_words_win_and_undo_restores(studio):
+    song = studio.open_plan(RAINY_PLAN)
+    revised, report = studio.revise(song.id, [{"op": "replace", "path": "/bpm", "value": 90}],
+                                    "/bpm")  # fmt: skip
+    # The request asked for 80; asking for 90 now updates it, so request_honoured passes.
+    assert revised.plan.request.bpm == 90 and report.passed
+    assert revised.rebuilt == []  # tempo changes no notes
+    assert studio.undo(song.id) == "revision of /bpm"
+    assert studio.song(song.id).plan.bpm == 80

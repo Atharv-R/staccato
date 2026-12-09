@@ -213,7 +213,7 @@ class PatchOp(Strict):
     """One JSON Patch (RFC 6902) operation on the plan."""
 
     op: Literal["add", "remove", "replace"]
-    path: str = Field(pattern=r"^/")
+    path: str = Field(pattern=r"^/.*")  # ".*": Ollama reads a pattern as a whole match
     value: Any = None
 
 

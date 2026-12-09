@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -23,6 +23,7 @@ def _now() -> str:
 
 class RunRecord(BaseModel):
     run_id: str = Field(default_factory=lambda: uuid.uuid4().hex[:12])
+    kind: Literal["plan", "revise"] = "plan"  # a new song, or a change to one
     started_at: str = Field(default_factory=_now)
     prompt: str
     model: str
@@ -31,6 +32,8 @@ class RunRecord(BaseModel):
     retries: int = 0
     repaired: bool = False  # passed only after applying the verifiers' automatic fixes
     code_fixes: list[str] = []  # bookkeeping code fixed before checking, per try
+    target: str | None = None  # revisions: the part of the plan the change was aimed at
+    changed: list[str] = []  # revisions: JSON Pointers to everything that changed
     tokens_in: int = 0
     tokens_out: int = 0
     cost_usd: float = 0.0

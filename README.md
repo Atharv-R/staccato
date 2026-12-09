@@ -6,8 +6,9 @@ DAW-neutral MCP session server.
 
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
 rules) and Studio (backends, session editing, MCP server) blocks done. Brain block in
-progress: the planner writes plans from a request with a local model, and the eval
-measures it against a no-LLM baseline. Next: the reviser.
+progress: the planner writes plans from a request with a local model, the eval measures
+it against a no-LLM baseline, and the reviser changes a song from plain English. Next:
+the revision eval.
 
 ## Setup
 
@@ -18,6 +19,8 @@ uv sync                                    # install dependencies into .venv
 uv run staccato first-sound                # write out/first_sound.mid and .wav
 uv run staccato make "lo-fi beat in D minor, 80 BPM, sad but hopeful" --open audio
                                            # request -> plan -> song (needs a model, below)
+uv run staccato revise out/plans/rainy_window.json "brighter chorus" --open audio
+                                           # change it in plain English
 uv run staccato validate examples/plans/good/*.json   # check song plans against every rule
 uv run staccato play examples/plans/good/pop_e_major_hopecore.json --open
                                            # realize a plan, open it in GarageBand
@@ -60,6 +63,19 @@ ollama pull qwen3.5:9b        # about 7 GB, in ~/.ollama/models; `ollama rm` rem
 Hosted models use the same OpenAI-style API: set `model:` to `groq/...`, `gemini/...` or
 `openrouter/...` and put the key in `.env` (for example `GROQ_API_KEY=...`).
 
+## The reviser
+
+`staccato revise plan.json "brighter chorus"` asks the model for a small JSON Patch aimed
+at one target (here `/sections/2`, the chorus). Code refuses any op outside the target,
+applies the patch, checks explicit asks ("make it 90 BPM") and runs every rule again;
+problems go back to the model, as with the planner. The revised plan is saved as
+`plan-r1.json` and played. If the change moves the tempo, key or length the original
+request pinned, the request follows: the newest words win.
+
+Only the clips whose notes change are rebuilt: a brighter chorus rebuilds the chorus
+clips, and every other clip keeps its notes, including notes edited by hand in the
+Studio.
+
 ## The eval
 
 `eval/prompts.jsonl` holds 99 prompts, 33 per genre: 60 easy ones that state the genre,
@@ -86,6 +102,7 @@ opens. Every edit returns the verifier report.
 | `list_plans`, `open_plan` | find and open a song plan (it is realized into tracks and clips) |
 | `list_songs`, `get_song`, `get_clip` | read the song: sections, tracks, mix, clips, notes |
 | `set_clip_notes`, `set_mix`, `set_tempo` | edit, and get the verifier report back |
+| `get_plan`, `revise_plan` | read the plan; change it with a JSON Patch aimed at one target |
 | `verify`, `undo`, `export` | check every rule, revert the last edit, write the files |
 
 Claude Code picks it up from `.mcp.json` in this folder: open the folder, start a new
@@ -112,7 +129,8 @@ src/staccato/
   session/               the DAW-neutral session model, MIDI and audio writers
   verify/                the rules: hard (genre, request) and style (key, cadence, ...)
   studio/                backends, the Studio (edits, undo, export), the MCP server
-  brain/                 the planner: model client, request reader, prompt, retry loop
+  brain/                 the planner and reviser: model client, request reader, prompts,
+                         code fixes, retry loops
   eval/                  the eval: prompt set, runner, baseline, scoring, report
   play.py                `staccato play`: realize, verify, write, open
   first_sound.py         test loop: 4 bars in D minor

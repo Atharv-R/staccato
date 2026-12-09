@@ -45,3 +45,38 @@ def test_patched_plan_is_validated_again():
     assert apply_patch(plan, [op("replace", "/bpm", 85)]).bpm == 85
     with pytest.raises(ValidationError):
         apply_patch(plan, [op("replace", "/bpm", 900)])
+
+
+# --- scope and diff -----------------------------------------------------------------------
+
+from staccato.schema.patch import changed_paths, inside, resolve, scope_problems  # noqa: E402
+
+
+def test_inside():
+    assert inside("/sections/2/chords/0", "/sections/2")
+    assert inside("/sections/2", "/sections/2")
+    assert not inside("/sections/20", "/sections/2")
+    assert not inside("/bpm", "/sections/2")
+
+
+def test_scope_problems_name_each_op_outside_the_target():
+    data = {"bpm": 80, "sections": [{"name": "a"}, {"name": "b"}], "deviations": []}
+    ops = [
+        PatchOp(op="replace", path="/sections/1/name", value="c"),
+        PatchOp(op="replace", path="/bpm", value=90),
+        PatchOp(op="add", path="/deviations/-", value={}),  # declaring is always allowed
+    ]
+    assert scope_problems(data, ops, "/sections/1") == [
+        "op 2 (replace /bpm) is outside the target /sections/1"
+    ]
+    assert "not in the plan" in scope_problems(data, ops, "/sections/5")[0]
+    assert "the whole plan" in scope_problems(data, ops, "/")[0]
+    assert resolve(data, "/sections/1/name") == "b"
+
+
+def test_changed_paths():
+    old = {"bpm": 80, "sections": [{"bars": 4, "chords": ["i", "iv"]}], "form": ["a"]}
+    new = {"bpm": 80, "sections": [{"bars": 8, "chords": ["i", "iv", "v"]}], "form": ["a"]}
+    assert changed_paths(old, new) == ["/sections/0/bars", "/sections/0/chords"]
+    assert changed_paths(old, old) == []
+    assert changed_paths({"a": 1}, {"a": 1, "b/c": 2}) == ["/b~1c"]

@@ -15,6 +15,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from staccato.schema.models import PatchOp
 from staccato.session.model import Note
 from staccato.studio.studio import OpenSong, Studio
 from staccato.theory import midi_name
@@ -144,6 +145,23 @@ def build_server(studio: Studio, plans_folder: Path = Path("examples/plans")) ->
         """Change the tempo (40-200 BPM), then check the song: the request may have
         asked for a tempo."""
         return studio.set_tempo(song_id, bpm).summary()
+
+    @tool
+    def get_plan(song_id: str) -> dict[str, Any]:
+        """The song's plan as JSON: what revise_plan's paths point into. Sections are a
+        list, so /sections/2 is the third section in `sections` (not in `form`)."""
+        return studio.song(song_id).plan.model_dump(mode="json", exclude_defaults=True)
+
+    @tool
+    def revise_plan(song_id: str, target: str, ops: list[PatchOp]) -> dict[str, Any]:
+        """Revise the song's plan with JSON Patch ops (add, remove, replace). `target` is
+        the one part of the plan the revision changes, as a JSON Pointer such as
+        /sections/2 (a section, every time it plays) or /parts/melody; every op must be
+        inside it, except adding to /deviations to declare a deliberate rule break. Only
+        the clips whose notes change are rebuilt; hand-edited clips elsewhere are kept.
+        Returns what changed, the rebuilt clips and the verifier report."""
+        revised, report = studio.revise(song_id, ops, target)
+        return {"changed": revised.changed, "rebuilt": revised.rebuilt, **report.summary()}
 
     @tool
     def verify(song_id: str) -> dict[str, Any]:

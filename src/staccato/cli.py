@@ -1,4 +1,4 @@
-"""The `staccato` command. More subcommands (revise) arrive as later blocks are built."""
+"""The `staccato` command."""
 
 import argparse
 import sys
@@ -146,6 +146,65 @@ def _pct(x: float | None) -> str:
     return "–" if x is None else f"{x * 100:.0f}%"
 
 
+def _revised_path(source: Path, folder: Path) -> Path:
+    """song.json -> song-r1.json; song-r1.json -> song-r2.json (in `folder`)."""
+    stem, _, n = source.stem.rpartition("-r")
+    if not (stem and n.isdigit()):
+        stem, n = source.stem, "0"
+    path, k = folder / f"{stem}-r{int(n) + 1}.json", int(n) + 1
+    while path.exists():
+        k += 1
+        path = folder / f"{stem}-r{k}.json"
+    return path
+
+
+def _revise(plan_path: str, request: str, settings, how: str | None) -> int:
+    """Plan + change in plain English -> revised plan -> song. 0 when it passed."""
+    from staccato.brain.revise import revise
+    from staccato.play import open_result, play
+    from staccato.schema import load_plan
+    from staccato.studio.studio import rebuild_changed
+
+    source = Path(plan_path)
+    plan = load_plan(source)
+    print(f"Revising '{plan.title}' with {settings.model}...")
+
+    def progress(n: int, problems: list[str]) -> None:
+        if not problems:
+            print(f"  try {n}: passed every check")
+            return
+        print(f"  try {n}: {len(problems)} problem(s)")
+        for p in problems[:3]:
+            print(f"    - {p[:150]}")
+
+    result = revise(plan, request, settings, progress=progress)
+    record = result.record
+    print(f"  {record.latency_s:.0f}s, {record.tokens_in + record.tokens_out} tokens")
+    if not result.passed:
+        print("✗ no revision passed every check; the plan is unchanged")
+        return 1
+    rebuilt = rebuild_changed(realize_plan(plan, settings), plan, result.plan, settings.seed)
+    total = sum(len(t.clips) for t in rebuilt.session.tracks)
+    print(f"✓ {result.revision.message}")
+    print(f"  target {record.target}; changed: {', '.join(record.changed)}")
+    print(f"  {len(rebuilt.rebuilt)} of {total} clips change")
+    folder = settings.out_dir / "plans"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = _revised_path(source, folder)
+    path.write_text(result.plan.model_dump_json(indent=2, exclude_defaults=True) + "\n")
+    print(f"  saved {path}")
+    midi = play(path, settings, log=False)
+    if how:
+        open_result(midi, how)
+    return 0
+
+
+def realize_plan(plan, settings):
+    from staccato.realize import realize
+
+    return realize(plan, seed=settings.seed)
+
+
 def _write_schema(out: str) -> None:
     from staccato.schema import json_schema_text
 
@@ -175,6 +234,16 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     sub.add_parser("serve", help="run the MCP server on stdio, for MCP clients")
+    rv = sub.add_parser("revise", help="change a song plan as you describe, then play it")
+    rv.add_argument("plan", help="the song plan JSON file to change")
+    rv.add_argument("request", help='the change, e.g. "brighter chorus" or "make it 90 BPM"')
+    rv.add_argument(
+        "--open",
+        nargs="?",
+        const="garageband",
+        choices=["garageband", "audio"],
+        help="afterwards, open the .mid in GarageBand (default) or the .wav in QuickTime",
+    )
     mk = sub.add_parser("make", help="write a song from a request in plain English")
     mk.add_argument("request", help='what you want, e.g. "lo-fi beat in D minor, 80 BPM"')
     mk.add_argument(
@@ -215,6 +284,12 @@ def main(argv: list[str] | None = None) -> None:
         try:
             sys.exit(_make(args.request, load_settings(args.config), args.open))
         except (RuntimeError, ValueError) as e:
+            print(f"✗ {e}")
+            sys.exit(1)
+    elif args.command == "revise":
+        try:
+            sys.exit(_revise(args.plan, args.request, load_settings(args.config), args.open))
+        except (RuntimeError, ValueError, FileNotFoundError) as e:
             print(f"✗ {e}")
             sys.exit(1)
     elif args.command == "eval":

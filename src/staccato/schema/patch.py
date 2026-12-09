@@ -65,3 +65,65 @@ def apply_ops(data: dict, ops: list[PatchOp]) -> dict:
 def apply_patch(plan: SongPlan, ops: list[PatchOp]) -> SongPlan:
     """Patch a plan and validate the result. Raises ValueError or ValidationError."""
     return SongPlan.model_validate(apply_ops(plan.model_dump(mode="json"), ops))
+
+
+# --- scope: a revision touches only what it names ----------------------------------------
+
+# Declaring a deliberate rule break is not a change to the music, so it is allowed
+# alongside any target (the section it points at must be inside the target).
+ALWAYS_ALLOWED = ("/deviations",)
+
+
+def inside(path: str, target: str) -> bool:
+    """Is `path` the target itself or something within it? /sections/2/chords is inside
+    /sections/2; /sections/20 is not."""
+    return target == "/" or path == target or path.startswith(target.rstrip("/") + "/")
+
+
+def resolve(data: Any, pointer: str) -> Any:
+    """The value a JSON Pointer points at. Raises ValueError if there is none."""
+    value = data
+    for token in _tokens(pointer):
+        value = _step(value, token, pointer)
+    return value
+
+
+def scope_problems(data: dict, ops: list[PatchOp], target: str) -> list[str]:
+    """Why these ops are not a revision of `target`, one line each (empty: they are)."""
+    if target.rstrip("/") == "":
+        return [
+            "the target is the whole plan; name the one part the change is about, such as "
+            "/sections/2 (a section), /parts/drums (a part) or /bpm"
+        ]
+    try:
+        resolve(data, target)
+    except ValueError as e:
+        return [f"target {target} is not in the plan ({e})"]
+    problems = []
+    for n, op in enumerate(ops, 1):
+        if inside(op.path, target) or any(inside(op.path, a) for a in ALWAYS_ALLOWED):
+            continue
+        problems.append(f"op {n} ({op.op} {op.path}) is outside the target {target}")
+    return problems
+
+
+def changed_paths(old: Any, new: Any, path: str = "") -> list[str]:
+    """JSON Pointers to everything that differs between two plans (as plain JSON). A list
+    whose length changed is reported as one path, not item by item."""
+    if old == new:
+        return []
+    if isinstance(old, dict) and isinstance(new, dict):
+        out = []
+        for key in list(old) + [k for k in new if k not in old]:
+            token = str(key).replace("~", "~0").replace("/", "~1")
+            if key not in old or key not in new:
+                out.append(f"{path}/{token}")
+            else:
+                out += changed_paths(old[key], new[key], f"{path}/{token}")
+        return out
+    if isinstance(old, list) and isinstance(new, list) and len(old) == len(new):
+        out = []
+        for i, (a, b) in enumerate(zip(old, new, strict=True)):
+            out += changed_paths(a, b, f"{path}/{i}")
+        return out
+    return [path or "/"]
