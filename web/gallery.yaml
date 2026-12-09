@@ -1,0 +1,21 @@
+# The songs on the gallery page. Every one is a real run, not a hand-picked rerun:
+# `songs` take the plan the planner wrote for that eval prompt, and `revisions` take a
+# change from the revision eval, shown before and after.
+# Rebuild the site after editing: uv run staccato gallery
+model_runs: eval/results/ollama_qwen3.5_9b.jsonl
+revision_runs: eval/results/revisions/ollama_qwen3.5_9b.jsonl
+
+songs:
+  - lofi-01 # the flagship prompt: sad but hopeful
+  - lofi-24 # no genre named: "chill beats to study to"
+  - lofi-29 # asked for a melody that clashes, on purpose
+  - pop-01
+  - pop-26 # asked to end unresolved
+  - pop-28 # asked for a flat-six chord
+  - house-01
+  - house-24 # no genre named: "four-on-the-floor club track"
+  - house-25 # no genre named: "a DJ set at sunrise"
+
+revisions:
+  - pop-r01 # brighter chorus
+  - house-r01 # make the drop hit harder

@@ -219,6 +219,26 @@ def realize_plan(plan, settings):
     return realize(plan, seed=settings.seed)
 
 
+def _gallery(settings, serve: bool, port: int) -> int:
+    from staccato.gallery import build
+
+    print("Building the gallery in site/ (rendering each song takes a few seconds)...")
+    site = build(settings)
+    print(f"✓ wrote {site}/")
+    if serve:
+        import functools
+        import http.server
+
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site))
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+        print(f"Serving at http://127.0.0.1:{port}/ (only this computer can see it); Ctrl-C stops")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print()
+    return 0
+
+
 def _write_schema(out: str) -> None:
     from staccato.schema import json_schema_text
 
@@ -248,6 +268,9 @@ def main(argv: list[str] | None = None) -> None:
     )
 
     sub.add_parser("serve", help="run the MCP server on stdio, for MCP clients")
+    gal = sub.add_parser("gallery", help="build the web player and gallery in site/")
+    gal.add_argument("--serve", action="store_true", help="then serve it at 127.0.0.1")
+    gal.add_argument("--port", type=int, default=8000)
     rv = sub.add_parser("revise", help="change a song plan as you describe, then play it")
     rv.add_argument("plan", help="the song plan JSON file to change")
     rv.add_argument("request", help='the change, e.g. "brighter chorus" or "make it 90 BPM"')
@@ -303,6 +326,12 @@ def main(argv: list[str] | None = None) -> None:
         try:
             sys.exit(_make(args.request, load_settings(args.config), args.open))
         except (RuntimeError, ValueError) as e:
+            print(f"✗ {e}")
+            sys.exit(1)
+    elif args.command == "gallery":
+        try:
+            sys.exit(_gallery(load_settings(args.config), args.serve, args.port))
+        except (RuntimeError, ValueError, FileNotFoundError) as e:
             print(f"✗ {e}")
             sys.exit(1)
     elif args.command == "revise":
