@@ -1,14 +1,16 @@
 # Staccato
 
-An AI producer agent that turns a plain-English request ("lo-fi beat in D minor, 80 BPM,
-sad but hopeful") into a music-theory-checked, multi-track MIDI song, built through a
-DAW-neutral MCP session server.
+An AI producer agent you talk to. Describe the song in your head ("lo-fi beat in D minor,
+80 BPM, sad but hopeful"), then shape it in plain English ("brighter chorus", "make it
+90 BPM") until it's the one you meant, with no production knowledge needed. Every step is
+checked against music theory and written as multi-track MIDI, through a DAW-neutral MCP
+session server.
 
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
 rules), Studio (backends, session editing, MCP server) and Brain (planner, reviser, and
 an eval of each against a no-LLM baseline) blocks done. Web player block in progress:
 a gallery that plays songs from the eval runs in the browser, with a piano roll and how
-each song was made.
+each song was made, and a local app that makes and changes songs from the browser.
 
 ## Setup
 
@@ -26,6 +28,8 @@ uv run staccato play examples/plans/good/pop_e_major_hopecore.json --open
                                            # realize a plan, open it in GarageBand
                                            # (--open audio: the .wav in QuickTime)
 uv run staccato gallery --serve            # build the web gallery in site/ and serve it
+uv run staccato web                        # the gallery, plus making and changing songs
+                                           # from the browser (needs a model)
 uv run staccato schema                     # regenerate schema/song_plan.schema.json
 uv run staccato serve                      # run the MCP server (stdio) for MCP clients
 uv run pytest                              # run the tests
@@ -118,6 +122,21 @@ The audio needs FluidSynth and macOS, so the site is built locally rather than i
 one, so old audio never piles up in the repository; your branch and files are not
 touched. Turn on GitHub Pages once: Settings, Pages, deploy from the `gh-pages` branch.
 
+`staccato web` serves the same page from a small FastAPI app on this computer only, and
+adds two boxes: make a song from a sentence, and change the song on screen. The page
+follows each try as it happens (server-sent events), then plays the result; songs made
+there are saved in `out/web/`. The API is documented at http://127.0.0.1:8000/docs:
+
+| Endpoint | Does |
+|---|---|
+| `POST /api/songs` | make a song from `{"text": ...}`; returns a job |
+| `POST /api/songs/{id}/revisions` | change a song as `{"text": ...}` asks; returns a job |
+| `GET /api/jobs/{id}` | the job's progress, then the song, as server-sent events |
+| `GET /api/songs` | the songs made here |
+
+One job runs at a time, as a local model answers one request at a time, and requests
+from other websites are refused. On GitHub Pages there is no API, so the boxes are hidden.
+
 ## The MCP server
 
 `staccato serve` exposes the Studio to any MCP client: open a plan, read and edit clips,
@@ -162,6 +181,7 @@ src/staccato/
                          code fixes, retry loops
   eval/                  the eval: prompt set, runner, baseline, scoring, report
   gallery.py             `staccato gallery`: songs, piano rolls and run notes for site/
+  webapp.py              `staccato web`: the local API that makes and changes songs
   play.py                `staccato play`: realize, verify, write, open
   first_sound.py         test loop: 4 bars in D minor
   cli.py                 the `staccato` command

@@ -1,6 +1,8 @@
 // Staccato's gallery: a song list, a piano roll synced to the audio, and how each song
 // was made. Plain JavaScript, no libraries. Data comes from gallery.json and each song's
-// roll.json, both written by `staccato gallery`.
+// roll.json, both written by `staccato gallery`. Served by `staccato web`, the page also
+// makes and changes songs through the local API (api/...); on a static host there is no
+// API and those forms stay hidden.
 "use strict";
 
 const LANES = ["melody", "chords", "bass", "drums"]; // top to bottom
@@ -23,7 +25,7 @@ const RULES = {
 };
 const GENRES = { lofi: "Lo-fi", pop: "Pop", house: "House" };
 
-const state = { songs: [], byId: {}, song: null, roll: null, frame: 0 };
+const state = { songs: [], byId: {}, song: null, roll: null, frame: 0, local: false, busy: false };
 const $ = (sel, root = document) => root.querySelector(sel);
 
 function el(tag, attrs = {}, ...children) {
@@ -48,19 +50,32 @@ function clock(seconds) {
 function renderList() {
   const list = $("#list");
   list.replaceChildren();
+  const mine = state.songs.filter((s) => s.local);
+  if (mine.length) {
+    list.append(el("h3", {}, "Made here"));
+    for (const s of mine) {
+      list.append(s.revision
+        ? card(s, `“${s.revision.text}”`, `a change to ${titleOf(s.revision.of)}`)
+        : card(s, s.title, s.prompt));
+    }
+  }
   for (const genre of Object.keys(GENRES)) {
-    const songs = state.songs.filter((s) => s.genre === genre && !s.revision && !s.revised_as);
+    const songs = state.songs.filter((s) => s.genre === genre && !s.local && !s.revision && !s.revised_as);
     if (!songs.length) continue;
     list.append(el("h3", {}, GENRES[genre]));
     for (const s of songs) list.append(card(s, s.title, s.prompt));
   }
-  const revisions = state.songs.filter((s) => s.revision);
+  const revisions = state.songs.filter((s) => s.revision && !s.local);
   if (revisions.length) {
     list.append(el("h3", {}, "Revisions"));
     for (const s of revisions) {
-      list.append(card(s, `“${s.revision.text}”`, `a change to ${state.byId[s.revision.of].title}`));
+      list.append(card(s, `“${s.revision.text}”`, `a change to ${titleOf(s.revision.of)}`));
     }
   }
+}
+
+function titleOf(id) {
+  return state.byId[id] ? state.byId[id].title : id;
 }
 
 function card(song, title, line) {
@@ -93,13 +108,14 @@ async function show(id) {
   $(".title", player).textContent = song.title;
   $(".prompt", player).textContent = song.revision ? song.revision.text : song.prompt;
   renderVersions(song);
+  wireChange(song);
   renderLegend();
   renderMade(song);
   renderMusic(song);
   $(".downloads", player).replaceChildren(
     el("a", { href: song.files.midi, download: `${song.id}.mid` }, "Download .mid"),
     el("a", { href: song.files.plan }, "Song plan (JSON)"),
-    el("a", { href: song.files.audio, download: `${song.id}.m4a` }, "Audio"),
+    el("a", { href: song.files.audio, download: `${song.id}.${song.files.audio.split(".").pop()}` }, "Audio"),
   );
   wireTransport(song);
   draw();
@@ -109,7 +125,7 @@ function renderVersions(song) {
   const box = $(".versions");
   const before = song.revision ? state.byId[song.revision.of] : song.revised_as ? song : null;
   if (!before) return;
-  const after = state.byId[before.revised_as];
+  const after = song.revision ? song : state.byId[before.revised_as];
   for (const [label, target] of [["Before", before], ["After", after]]) {
     const b = el("button", { type: "button", "aria-pressed": String(target === song) }, label);
     b.addEventListener("click", () => { if (target !== song) show(target.id); });
@@ -124,8 +140,10 @@ function renderLegend() {
       `${t.name} · ${t.instrument.replaceAll("_", " ")}`));
   }
   if (state.song.revision) {
-    legend.append(el("li", {}, el("i", { style: "background:transparent;outline:2px solid #fff" }),
-      `rebuilt by this change (${state.song.revision.rebuilt.length} clips)`));
+    const n = state.song.revision.rebuilt.length;
+    legend.append(n
+      ? el("li", {}, el("i", { class: "rebuilt" }), `rebuilt by this change (${n} clip${n > 1 ? "s" : ""})`)
+      : el("li", {}, "this change rebuilt no clips: every note is where it was"));
   }
 }
 
@@ -141,6 +159,7 @@ function renderMade(song) {
     steps.append(el("li", {}, `Asked to change “${r.text}”. The model aimed at `,
       el("code", {}, r.target),
       el("span", { class: "sub" }, `changed: ${r.changed.join(", ") || "nothing"}`)));
+    if (r.message) steps.append(el("li", {}, `The model's note: ${r.message}`));
   } else if (m.by === "hand") {
     steps.append(el("li", {}, "Written by hand, as an example plan. The change below was made by the model."));
   } else {
@@ -161,8 +180,10 @@ function renderMade(song) {
         m.code_fixes.map((f) => el("span", { class: "sub" }, f))));
     }
     if (m.repaired) steps.append(el("li", {}, "The verifiers' automatic fixes were applied."));
+    const onLaptop = m.by.startsWith("ollama/") ? " on a laptop" : "";
     const model = m.by.replace(/^ollama\//, "");
-    steps.append(el("li", {}, `${model} on a laptop: ${m.seconds} s, ${m.tokens.toLocaleString()} tokens, $0.`));
+    const cost = m.cost ? `$${m.cost.toFixed(4)}` : "$0";
+    steps.append(el("li", {}, `${model}${onLaptop}: ${m.seconds} s, ${m.tokens.toLocaleString()} tokens, ${cost}.`));
   }
   for (const p of song.on_purpose) {
     steps.append(el("li", {}, `On purpose: ${RULES[p.rule] || p.rule} (${p.where})`,
@@ -179,6 +200,108 @@ function renderMusic(song) {
       el("div", { class: "chords" }, chords)));
   }
   $(".form").textContent = `Plays as: ${song.form.join(" → ")}`;
+}
+
+// --- making and changing songs (only with `staccato web`) -----------------------------
+
+function wireChange(song) {
+  const form = $(".change");
+  if (!state.local) return;
+  form.hidden = false;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = new FormData(form).get("text").trim();
+    runJob(`api/songs/${encodeURIComponent(song.id)}/revisions`, text,
+      `Changing “${song.title}”: “${text}”`);
+  });
+  setBusy(state.busy);
+}
+
+async function runJob(url, text, heading) {
+  if (state.busy) return;
+  const box = $("#studio .job");
+  const log = $(".job-log", box);
+  const say = (line, cls) => log.append(el("li", cls ? { class: cls } : {}, line));
+  log.replaceChildren();
+  box.hidden = false;
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  say(heading, "head");
+  setBusy(true);
+  let response;
+  let body;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    body = await response.json();
+  } catch (error) {
+    say("Could not reach the Staccato server. Is staccato web still running?", "bad");
+    setBusy(false);
+    return;
+  }
+  if (!response.ok) {
+    const detail = Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail;
+    say(detail, "bad");
+    setBusy(false);
+    return;
+  }
+  const events = new EventSource(`api/jobs/${body.job}`);
+  events.onmessage = (message) => {
+    const event = JSON.parse(message.data);
+    if (event.say) say(event.say);
+    if (event.failed) say(event.failed, "bad");
+    if (event.done) {
+      say(`Done: ${event.done.title}.`, "good");
+      addSongs([event.done]);
+      renderList();
+      location.hash = event.done.id;
+    }
+    if (event.failed || event.done) {
+      events.close();
+      setBusy(false);
+    }
+  };
+  events.onerror = () => {
+    events.close();
+    say("Lost the connection to the Staccato server.", "bad");
+    setBusy(false);
+  };
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  for (const b of document.querySelectorAll(".ask button")) b.disabled = busy;
+}
+
+function addSongs(songs) {
+  for (const s of songs) {
+    if (!state.byId[s.id]) state.songs.unshift(s);
+    state.byId[s.id] = s;
+  }
+}
+
+async function startLocal() {
+  let health;
+  try {
+    const response = await fetch("api/health");
+    if (!response.ok) return;
+    health = await response.json();
+  } catch {
+    return; // a static host: no API
+  }
+  state.local = true;
+  const studio = $("#studio");
+  studio.hidden = false;
+  $("label", studio).textContent = `Make a song with ${health.model.replace(/^ollama\//, "")}`;
+  $(".maker", studio).addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = new FormData(event.currentTarget).get("text").trim();
+    runJob("api/songs", text, `Making “${text}”`);
+  });
+  const mine = await (await fetch("api/songs")).json();
+  addSongs(mine.songs.slice().reverse()); // the server sends newest first; keep that order
 }
 
 // --- playback ----------------------------------------------------------------------
@@ -327,6 +450,11 @@ window.addEventListener("hashchange", () => show(location.hash.slice(1)));
     const data = await (await fetch("gallery.json")).json();
     state.songs = data.songs;
     for (const s of state.songs) state.byId[s.id] = s;
+    await startLocal();
+    if (!state.songs.length) {
+      $("#player").replaceChildren(el("p", { class: "loading" }, "No songs yet: make one above."));
+      return;
+    }
     renderList();
     await show(location.hash.slice(1));
   } catch (error) {

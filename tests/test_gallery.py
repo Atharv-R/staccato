@@ -116,7 +116,7 @@ def no_audio(monkeypatch):
 def test_write_song_needs_fluidsynth(plan, tmp_path, monkeypatch):
     monkeypatch.setattr(backend, "render_wav", lambda midi, wav, sf: "basic")
     with pytest.raises(RuntimeError, match="FluidSynth"):
-        gallery.write_song("rainy", plan, {}, tmp_path, Settings())
+        gallery.write_song("rainy", plan, {}, tmp_path / "rainy", "songs/rainy", Settings())
 
 
 def test_build_writes_the_page_and_each_song(tmp_path, monkeypatch, no_audio):

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Staccato: songs from one sentence</title>
-<meta name="description" content="Songs written by a local language model from one sentence, checked against music theory by code.">
+<title>Staccato: talk the song in your head into MIDI</title>
+<meta name="description" content="Describe a song, then shape it in plain English until it is the one in your head. A local language model plans each change; code checks it against music theory and writes the MIDI.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,8 +12,9 @@
   <div class="wrap top-row">
     <div>
       <h1>Staccato</h1>
-      <p class="tagline">One sentence in, a theory-checked song out. Every song here was planned by a
-        small local model (qwen3.5, 9B parameters) from the prompt shown, then checked and played by code.</p>
+      <p class="tagline">Describe the song in your head, then shape it in plain English, one change at
+        a time, until it's yours. No production knowledge needed. A small local model (qwen3.5, 9B
+        parameters) plans each change; code checks it against music theory and writes the MIDI.</p>
     </div>
     <nav class="links" aria-label="Project links">
       <a href="https://github.com/Atharv-R/staccato">Code</a>
@@ -21,6 +22,18 @@
     </nav>
   </div>
 </header>
+
+<section id="studio" class="wrap studio" hidden>
+  <form class="maker ask">
+    <label for="make-text">Make a song</label>
+    <div class="ask-row">
+      <input id="make-text" name="text" required minlength="3" maxlength="500" autocomplete="off"
+        placeholder="lo-fi beat in D minor, 80 BPM, sad but hopeful">
+      <button type="submit">Make it</button>
+    </div>
+  </form>
+  <div class="job" aria-live="polite" hidden><ol class="job-log"></ol></div>
+</section>
 
 <main class="wrap layout">
   <section id="player" class="player" aria-live="polite">
@@ -41,6 +54,14 @@
     <h2 class="title"></h2>
     <blockquote class="prompt"></blockquote>
   </div>
+  <form class="change ask" hidden>
+    <label class="visually-hidden" for="change-text">Change this song</label>
+    <div class="ask-row">
+      <input id="change-text" name="text" required minlength="3" maxlength="500" autocomplete="off"
+        placeholder="Change it: brighter chorus, 90 BPM, no drums in the intro…">
+      <button type="submit">Change</button>
+    </div>
+  </form>
   <div class="transport">
     <button class="play" type="button" aria-label="Play">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5v14l11-7z"/><path class="icon-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>

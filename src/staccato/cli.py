@@ -244,6 +244,36 @@ def _gallery(settings, serve: bool, port: int, publish: bool = False) -> int:
     return 0
 
 
+def _web(settings, port: int, open_browser: bool = True) -> int:
+    import threading
+    import time
+    import webbrowser
+
+    import uvicorn
+
+    from staccato.webapp import create_app
+
+    url = f"http://127.0.0.1:{port}/"
+    if not Path("site/gallery.json").exists():
+        print("No gallery built yet (uv run staccato gallery); only songs made here will show.")
+    print(f"Staccato at {url} (only this computer can see it); Ctrl-C stops")
+    print(f"Songs made here are saved in {settings.out_dir / 'web'}/. The API: {url}docs")
+    config = uvicorn.Config(create_app(settings), host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+
+    def open_when_ready() -> None:
+        for _ in range(100):  # up to 10 s
+            if server.started:
+                webbrowser.open(url)
+                return
+            time.sleep(0.1)
+
+    if open_browser:
+        threading.Thread(target=open_when_ready, daemon=True).start()
+    server.run()
+    return 0
+
+
 def _write_schema(out: str) -> None:
     from staccato.schema import json_schema_text
 
@@ -279,6 +309,9 @@ def main(argv: list[str] | None = None) -> None:
     gal.add_argument(
         "--publish", action="store_true", help="then commit site/ as the gh-pages branch"
     )
+    web = sub.add_parser("web", help="the gallery, plus making and changing songs, locally")
+    web.add_argument("--port", type=int, default=8000)
+    web.add_argument("--no-open", action="store_true", help="don't open it in the browser")
     rv = sub.add_parser("revise", help="change a song plan as you describe, then play it")
     rv.add_argument("plan", help="the song plan JSON file to change")
     rv.add_argument("request", help='the change, e.g. "brighter chorus" or "make it 90 BPM"')
@@ -342,6 +375,8 @@ def main(argv: list[str] | None = None) -> None:
         except (RuntimeError, ValueError, FileNotFoundError, subprocess.CalledProcessError) as e:
             print(f"✗ {getattr(e, 'stderr', None) or e}")
             sys.exit(1)
+    elif args.command == "web":
+        sys.exit(_web(load_settings(args.config), args.port, not args.no_open))
     elif args.command == "revise":
         try:
             sys.exit(_revise(args.plan, args.request, load_settings(args.config), args.open))

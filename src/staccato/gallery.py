@@ -123,6 +123,7 @@ def made(record: RunRecord | None) -> dict[str, Any]:
         "tries": tries,
         "seconds": round(record.latency_s),
         "tokens": record.tokens_in + record.tokens_out,
+        "cost": round(record.cost_usd, 4),
         "code_fixes": [f.split(": ", 1)[-1] for f in record.code_fixes],
         "repaired": record.repaired,
     }
@@ -142,10 +143,22 @@ def to_m4a(wav: Path) -> Path:
     return m4a
 
 
+def rebuilt_clips(before: SongPlan, after: SongPlan, seed: int) -> list[str]:
+    """The clips ("track/clip") a change from `before` to `after` rebuilds."""
+    return rebuild_changed(realize(before, seed=seed), before, after, seed).rebuilt
+
+
 def write_song(
-    song_id: str, plan: SongPlan, info: dict, site: Path, settings: Settings
+    song_id: str,
+    plan: SongPlan,
+    info: dict,
+    folder: Path,
+    url: str,
+    settings: Settings,
+    local: bool = False,
 ) -> dict[str, Any]:
-    folder = site / "songs" / song_id
+    """Write one song's files to `folder`, served at `url`. The gallery needs FluidSynth
+    and compresses the audio; a song made `local`ly keeps whatever audio it gets, as .wav."""
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
@@ -153,12 +166,15 @@ def write_song(
     backend = MidiFileBackend(folder / "song", settings.soundfont)
     backend.load(session)
     written = backend.save()
-    if backend.renderer != "fluidsynth":
+    if local:
+        audio = written["audio"].rename(folder / "audio.wav")
+    elif backend.renderer != "fluidsynth":
         raise RuntimeError(
             "the gallery needs FluidSynth and the SoundFont in config.yaml; without them "
             "the audio is sine tones with no drums"
         )
-    to_m4a(written["audio"])
+    else:
+        audio = to_m4a(written["audio"])
     written["session"].unlink()
     (folder / "roll.json").write_text(json.dumps(roll(session)), encoding="utf-8")
     (folder / "plan.json").write_text(
@@ -171,10 +187,10 @@ def write_song(
         **info,
         "length": f"{minutes}:{seconds:02d}",
         "files": {
-            "audio": f"songs/{song_id}/audio.m4a",
-            "midi": f"songs/{song_id}/song.mid",
-            "plan": f"songs/{song_id}/plan.json",
-            "roll": f"songs/{song_id}/roll.json",
+            "audio": f"{url}/{audio.name}",
+            "midi": f"{url}/song.mid",
+            "plan": f"{url}/plan.json",
+            "roll": f"{url}/roll.json",
         },
     }
 
@@ -188,13 +204,18 @@ def build(settings: Settings, source: Path = Path("web"), site: Path = Path("sit
 
     cases = {c.id: c for c in load_cases(Path("eval/prompts.jsonl"))}
     runs = {r.prompt: r for r in read_runs(Path(config["model_runs"])) if r.error is None}
+
+    def song(song_id: str, plan: SongPlan, info: dict) -> dict[str, Any]:
+        url = f"songs/{song_id}"
+        return write_song(song_id, plan, info, site / url, url, settings)
+
     songs = []
     for case_id in config.get("songs", []):
         record = runs.get(cases[case_id].text)
         if record is None or not record.passed:
             raise ValueError(f"{case_id}: no passing run in {config['model_runs']}")
         plan = SongPlan.model_validate(record.plan)
-        songs.append(write_song(case_id, plan, {"made": made(record)}, site, settings))
+        songs.append(song(case_id, plan, {"made": made(record)}))
         say(f"  {case_id}: {plan.title}")
 
     revision_cases = {c.id: c for c in load_revision_cases(Path("eval/revisions.jsonl"))}
@@ -205,10 +226,9 @@ def build(settings: Settings, source: Path = Path("web"), site: Path = Path("sit
         if record is None or not record.passed:
             raise ValueError(f"{case_id}: no passing revision in {config['revision_runs']}")
         before, after = case.base(), SongPlan.model_validate(record.plan)
-        rebuilt = rebuild_changed(realize(before, seed=settings.seed), before, after,
-                                  settings.seed).rebuilt  # fmt: skip
-        first = write_song(f"{case_id}-before", before, {"made": made(None)}, site, settings)
-        second = write_song(
+        rebuilt = rebuilt_clips(before, after, settings.seed)
+        first = song(f"{case_id}-before", before, {"made": made(None)})
+        second = song(
             f"{case_id}-after",
             after,
             {
@@ -221,8 +241,6 @@ def build(settings: Settings, source: Path = Path("web"), site: Path = Path("sit
                     "rebuilt": rebuilt,
                 },
             },
-            site,
-            settings,
         )
         first["revised_as"] = second["id"]
         songs += [first, second]

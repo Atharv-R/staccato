@@ -65,6 +65,7 @@ h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.02em; }
 .roll-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--mute); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.legend i.rebuilt { background: transparent; outline: 2px solid var(--mute); outline-offset: -2px; }
 
 .details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 36px; margin-top: 24px; }
 .details h3 { font-size: 16px; margin: 0 0 8px; }
@@ -91,3 +92,22 @@ h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.02em; }
   .details { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* --- making and changing songs (only with `staccato web`) ------------------------- */
+.studio { padding-top: 20px; }
+.ask label { display: block; font-weight: 600; margin-bottom: 6px; }
+.ask-row { display: flex; gap: 8px; }
+.ask input { flex: 1; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 9px 12px; min-height: 42px; }
+.ask input:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.ask button { font: inherit; font-weight: 600; border: 0; border-radius: var(--radius); padding: 0 18px;
+  min-height: 42px; background: var(--accent); color: #fff; cursor: pointer; }
+.ask button:disabled { opacity: 0.5; cursor: progress; }
+.change { margin: 0 0 16px; }
+.job { margin-top: 12px; background: var(--panel); border-radius: var(--radius); padding: 10px 14px; }
+.job-log { list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--mute); max-height: 220px; overflow: auto; }
+.job-log li { white-space: pre-wrap; }
+.job-log .head { color: var(--ink); font-weight: 600; }
+.job-log .good { color: var(--ink); }
+.job-log .bad { color: light-dark(#b3261e, #ff8a80); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
