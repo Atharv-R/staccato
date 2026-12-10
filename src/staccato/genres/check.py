@@ -65,6 +65,18 @@ def check_against_genre(plan: SongPlan) -> list[GenreIssue]:
             f"(choose from: {_options(profile.chord_rhythms)})",
         )
 
+    for s in plan.sections:
+        menus = [
+            ("bass_pattern", s.overrides.bass_pattern, profile.bass_patterns, "bass pattern"),
+            ("chord_rhythm", s.overrides.chord_rhythm, profile.chord_rhythms, "chord rhythm"),
+        ]
+        for name, asked, menu, what in menus:
+            if asked and asked not in menu:
+                error(
+                    f"sections.{s.name}.overrides.{name}",
+                    f"'{asked}' is not a {plan.genre} {what} (choose from: {_options(menu)})",
+                )
+
     low, high = profile.bpm_range
     requested = plan.request.bpm is not None and plan.request.bpm == plan.bpm
     if not low <= plan.bpm <= high and not requested:

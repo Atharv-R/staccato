@@ -199,7 +199,15 @@ function renderMusic(song) {
       el("span", { class: "bars" }, `${s.bars} bars${s.mute.length ? `, no ${s.mute.join(" or ")}` : ""}`),
       el("div", { class: "chords" }, chords)));
   }
-  $(".form").textContent = `Plays as: ${song.form.join(" → ")}`;
+  // The order it plays in, with how each part is arranged: "intro (sparse) → toms fill → verse".
+  const steps = song.arrangement
+    ? song.arrangement.flatMap((a) => {
+      const how = [a.level !== "normal" ? a.level : null, a.crash ? "crash" : null].filter(Boolean);
+      const name = how.length ? `${a.section} (${how.join(", ")})` : a.section;
+      return a.fill === "none" ? [name] : [name, a.fill === "build" ? "build" : `${a.fill} fill`];
+    })
+    : song.form;
+  $(".form").textContent = `Plays as: ${steps.join(" → ")}`;
 }
 
 // --- making and changing songs (only with `staccato web`) -----------------------------

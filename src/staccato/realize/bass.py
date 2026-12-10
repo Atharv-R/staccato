@@ -10,6 +10,11 @@ Patterns, per 4-beat bar (shorter chords play the start of the pattern):
     root_offbeat   root on the "and" of every beat (house)
     octave_pump    low root on the beat, the octave above on the "and"
     walking        root, third, fifth, then a scale step leading into the next chord
+
+Any pattern can step into the next chord instead of jumping to it: on a chord's last
+beat, the last note becomes a scale step next to the coming root (a held note gives way
+to an eighth-note pickup). How often depends on the genre: often in lo-fi, rarely in
+house, where the bass sits on its roots.
 """
 
 import random
@@ -60,6 +65,20 @@ def _bar_hits(pattern: str, root: int, third: int, fifth: int, approach: int | N
     raise ValueError(f"unknown bass pattern '{pattern}'")
 
 
+def _step_into_next(hits, beats: float, next_root: int, scale: set[int], swing: float):
+    """End the chord on a scale step next to the coming root. A last note on the final
+    beat changes pitch; a note held over it gives way to an eighth-note pickup."""
+    at, length, pitch, start = hits[-1]
+    if beats - at <= 1.0:  # the last note starts on the final beat: it leads in
+        hits[-1] = (at, length, _step_into(next_root, pitch, scale), start)
+        return hits
+    pickup = beats - 0.5 + swing
+    if pickup <= at:
+        return hits
+    hits[-1] = (at, pickup - at - 0.05, pitch, start)
+    return [*hits, (pickup, beats - pickup, _step_into(next_root, pitch, scale), 0.5)]
+
+
 def bass_notes(
     events: list[ChordEvent],
     key: str,
@@ -69,9 +88,11 @@ def bass_notes(
     energy: float,
     rng: random.Random,
     previous: int | None = None,
+    approach_chance: float = 0.0,
 ) -> tuple[list[Note], int | None]:
     """Play the bass under the chord events. Returns the notes and the last root
-    played, so the next section continues smoothly."""
+    played, so the next section continues smoothly. Each chord change is stepped into
+    with probability `approach_chance`."""
     scale = set(scale_pitch_classes(key, mode))
     base = BASE_VELOCITY * (0.8 + 0.3 * energy)
     notes: list[Note] = []
@@ -84,15 +105,21 @@ def bass_notes(
         following = events[(i + 1) % len(events)]  # the progression loops
         next_root = place_root(chord_tones(following.rn, key, mode).root, root)
 
+        changes = next_root % 12 != root % 12
+        step_in = changes and pattern != "walking" and rng.random() < approach_chance
         bar_start = 0.0
         while bar_start < event.beats:
             last_bar = bar_start + 4 >= event.beats
             approach = _step_into(next_root, fifth, scale) if last_bar else None
+            hits = []
             for start, length, pitch, offbeat in _bar_hits(pattern, root, third, fifth, approach):
                 at = bar_start + start + (swing if offbeat else 0.0)
                 if at >= event.beats:
                     break  # a short chord plays only the start of the pattern
-                length = min(length, event.beats - at)
+                hits.append((at, min(length, event.beats - at), pitch, start))
+            if last_bar and step_in and hits:
+                hits = _step_into_next(hits, event.beats, next_root, scale, swing)
+            for at, length, pitch, start in hits:
                 accent = 8 if start == 0 else 0
                 velocity = round(base) + accent + rng.randint(-HUMANIZE, HUMANIZE)
                 notes.append(

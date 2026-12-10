@@ -1,6 +1,6 @@
 # Pop. Grids: 16 steps per bar (sixteenth notes).
 #   step:  1 . . . 2 . . . 3 . . . 4 . . .
-#   x = hit, X = accented hit, . = rest
+#   x = hit, X = accented hit, g = ghost note (very soft), . = rest
 
 name: pop
 description: Verse-chorus songs with strong hooks and clear cadences.
@@ -19,7 +19,7 @@ drum_patterns:
   backbeat: # the standard pop beat
     steps:
       kick:       "X.....x.x......."
-      snare:      "....X.......X..."
+      snare:      "....X......gX..."
       closed_hat: "x.x.x.x.x.x.x.x."
   four_floor: # kick on every beat, for dance-pop choruses
     steps:
@@ -33,7 +33,27 @@ drum_patterns:
       closed_hat: "x.x.x.x.x.x.x.x."
 
 bass_patterns: [root_eighths, root_whole, root_fifth]
-chord_rhythms: [sustain, pulse_quarters, stabs_offbeat]
+chord_rhythms: [sustain, pulse_quarters, pulse_eighths, stabs_offbeat, broken]
+
+# How sections change with their energy. Quiet ones (0.4 or less) go half-time, with
+# broken piano chords and long bass notes; loud ones (0.8 or more) add tambourine and
+# open hats, and the bass and chords drive in eighths.
+arrangement:
+  sparse: {drums: half_time, bass: root_whole, chords: broken}
+  full:
+    drum_layer:
+      tambourine: "....x.......x..."
+      open_hat:   "......x.......x."
+    bass: root_eighths
+    chords: pulse_eighths
+  fills: [toms, snare, build]
+  crash: true
+
+# Pop is played close to the grid, with a slight human looseness.
+feel:
+  jitter: 0.008
+  roll: 0.01
+  bass_approach: 0.35
 
 defaults:
   drum_kit: standard

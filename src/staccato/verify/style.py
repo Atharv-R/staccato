@@ -173,31 +173,32 @@ def leap_too_far(semitones: int) -> bool:
     return semitones in (10, 11) or semitones > 12
 
 
-def _motif_pitches(plan: SongPlan, octaves: list[int]) -> list[tuple[int, int]]:
-    """(motif index, MIDI pitch) of each sounding motif note, with the given octaves."""
+def _motif_pitches(plan: SongPlan, tune, octaves: list[int]) -> list[tuple[int, int]]:
+    """(index, MIDI pitch) of each sounding note of `tune` (the motif or the hook), with
+    the given octaves."""
     out = []
-    for i, n in enumerate(plan.parts.melody.motif):
+    for i, n in enumerate(tune):
         if n.degree is not None:
             pitch = degree_midi(plan.key, plan.mode, n.degree, octaves[i], n.accidental)
             out.append((i, pitch))
     return out
 
 
-def _leaps(plan: SongPlan, octaves: list[int]) -> list[tuple[int, int, int]]:
+def _leaps(plan: SongPlan, tune, octaves: list[int]) -> list[tuple[int, int, int]]:
     """(from index, to index, semitones) for each leap that is too far, including the
-    jump from the motif's last note back to its first, as it repeats."""
-    notes = _motif_pitches(plan, octaves)
+    jump from the tune's last note back to its first, as it repeats."""
+    notes = _motif_pitches(plan, tune, octaves)
     pairs = list(zip(notes, notes[1:], strict=False))
     if len(notes) > 2:
         pairs.append((notes[-1], notes[0]))
     return [(a, b, abs(q - p)) for (a, p), (b, q) in pairs if leap_too_far(abs(q - p))]
 
 
-def _octave_fix(plan: SongPlan, octaves: list[int], a: int, b: int) -> tuple[int, int] | None:
+def _octave_fix(plan: SongPlan, tune, octaves: list[int], a: int, b: int) -> tuple[int, int] | None:
     """Move one of the two notes an octave toward the other, if that removes the leap
-    without making others. Returns (motif index, new octave)."""
-    before = len(_leaps(plan, octaves))
-    pitch = dict(_motif_pitches(plan, octaves))
+    without making others. Returns (index, new octave)."""
+    before = len(_leaps(plan, tune, octaves))
+    pitch = dict(_motif_pitches(plan, tune, octaves))
     wrap = b < a  # last note back to the first: prefer moving the last
     for index, other in ((a, b), (b, a)) if wrap else ((b, a), (a, b)):
         direction = 1 if pitch[other] > pitch[index] else -1
@@ -205,45 +206,46 @@ def _octave_fix(plan: SongPlan, octaves: list[int], a: int, b: int) -> tuple[int
         if not -1 <= new <= 1:
             continue
         trial = octaves[:index] + [new] + octaves[index + 1 :]
-        if not any((x, y) in {(a, b), (b, a)} for x, y, _ in _leaps(plan, trial)):
-            if len(_leaps(plan, trial)) < before:
+        if not any((x, y) in {(a, b), (b, a)} for x, y, _ in _leaps(plan, tune, trial)):
+            if len(_leaps(plan, tune, trial)) < before:
                 return index, new
     return None
 
 
 def melody_leap(plan: SongPlan) -> list[Issue]:
-    """The motif moves in singable intervals. Every develop step keeps the motif's
-    interval sizes, so the motif is where a leap comes from, and where to fix it."""
-    if plan.parts.melody is None:
+    """The motif, and the hook if the plan writes one, move in singable intervals.
+    Every develop step keeps a tune's interval sizes (and a hook made from the motif
+    uses only its steps), so the tune is where a leap comes from, and where to fix it."""
+    melody = plan.parts.melody
+    if melody is None:
         return []
-    motif = plan.parts.melody.motif
-    octaves = [n.octave for n in motif]
     issues = []
-    for a, b, semitones in _leaps(plan, octaves):
-        names = [midi_name(p) for _, p in _motif_pitches(plan, octaves) if _ in (a, b)]
-        first, second = names if a < b else names[::-1]
-        back = " (as the motif repeats)" if b < a else ""
-        fix = None
-        move = _octave_fix(plan, octaves, a, b)
-        if move:
-            index, new = move
-            fix = ProducerNote(
-                message=f"move motif note {index + 1} to octave {new}",
-                patch=[
-                    PatchOp(op="replace", path=f"/parts/melody/motif/{index}/octave", value=new)
-                ],
+    for field, tune in (("motif", melody.motif), ("hook", melody.hook or [])):
+        octaves = [n.octave for n in tune]
+        for a, b, semitones in _leaps(plan, tune, octaves):
+            names = [midi_name(p) for i, p in _motif_pitches(plan, tune, octaves) if i in (a, b)]
+            first, second = names if a < b else names[::-1]
+            back = f" (as the {field} repeats)" if b < a else ""
+            fix = None
+            move = _octave_fix(plan, tune, octaves, a, b)
+            if move:
+                index, new = move
+                path = f"/parts/melody/{field}/{index}/octave"
+                fix = ProducerNote(
+                    message=f"move {field} note {index + 1} to octave {new}",
+                    patch=[PatchOp(op="replace", path=path, value=new)],
+                )
+            issues.append(
+                Issue(
+                    rule="melody_leap",
+                    tier="style",
+                    where=f"parts.melody.{field}, notes {a + 1} to {b + 1}",
+                    message=(
+                        f"the melody leaps {semitones} semitones from {first} to {second}"
+                        f"{back}; sevenths and leaps over an octave are hard to sing"
+                    ),
+                    fix=fix,
+                    part="melody",
+                )
             )
-        issues.append(
-            Issue(
-                rule="melody_leap",
-                tier="style",
-                where=f"parts.melody.motif, notes {a + 1} to {b + 1}",
-                message=(
-                    f"the melody leaps {semitones} semitones from {first} to {second}{back}; "
-                    "sevenths and leaps over an octave are hard to sing"
-                ),
-                fix=fix,
-                part="melody",
-            )
-        )
     return issues

@@ -47,8 +47,15 @@ drum patterns, bass patterns) are in `src/staccato/genres/*.yaml`.
 - `chords`: Roman numerals with a length in beats. The chords must fill the section
   exactly, or repeat a whole number of times. Above, 16 beats of chords in an 8-bar
   (32-beat) section play twice.
+- `energy`: how hard everything plays, and how full the arrangement is. At 0.4 or less a
+  section plays sparse (lighter drums, held chords); at 0.8 or more it plays full (extra
+  percussion, a busier bass). Each genre says exactly what changes. Drum fills between
+  sections follow the energy too: a build before a big drop, a fill when it rises.
 - `mute`: parts that sit out in this section, for example `["drums"]` in a breakdown.
-- `overrides`: a different drum pattern, or the melody an octave up (`1`) or down (`-1`).
+- `overrides`: only what this section does differently from what its energy gives it:
+  `drum_pattern`, `bass_pattern`, `chord_rhythm`, `fill` at its end (`none`, `light`,
+  `snare`, `toms` or `build`), or the melody an octave up (`melody_octave: 1`) or down
+  (`-1`).
 
 ### Roman numerals
 
@@ -95,6 +102,11 @@ again:
 the others are an octave either side. A section's `melody_octave` moves it from there,
 for example up an octave in the chorus.
 
+Loud sections (energy 0.8 or more, usually the chorus or drop) play the `hook` instead
+of the motif. Leave `hook` out and one is made from the motif: its first half, then
+answered, a third higher. Write a `hook` (same shape as `motif`) for a chorus tune of
+its own. A section's `overrides.melody` (`"motif"` or `"hook"`) picks the tune there.
+
 ### Instruments and mix
 
 Instruments come from a fixed menu in `src/staccato/schema/instruments.py`, such as
@@ -132,7 +144,7 @@ can, if declared as a deviation or waived in `request.waived_rules`.
 | `in_key` | style | every chord uses only notes of the key's scale |
 | `cadence` | style | the ending suits the genre: pop resolves to the tonic; house and lo-fi may instead end on a chord that leads back to the first (by a step, fourth or fifth) |
 | `voice_leading` | style | in the realized notes, no chord voice leaps more than a fifth to the next chord (the realizer follows this; it catches later edits to the notes) |
-| `melody_leap` | style | the motif moves in singable steps: no sevenths, nothing over an octave (an octave is fine), including from its last note back to its first |
+| `melody_leap` | style | the motif (and a written hook) moves in singable steps: no sevenths, nothing over an octave (an octave is fine), including from its last note back to its first |
 | `melody_harmony` | style | in the realized notes, no strong melody note (on the bar, or held on a beat) sits a half step above a note of its chord. The realizer moves such a note down onto the chord note; declare the clash to keep it |
 
 ## Three plans to write

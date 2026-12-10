@@ -1,7 +1,7 @@
 # Lo-fi hip-hop. Tune the feel here: move the x's, change swing, then re-render and listen.
 # Grids: 16 steps per bar, one step = a sixteenth note.
 #   step:  1 . . . 2 . . . 3 . . . 4 . . .
-#   x = hit, X = accented hit, . = rest
+#   x = hit, X = accented hit, g = ghost note (very soft), . = rest
 
 name: lofi
 description: Slow, warm, swung hip-hop beats with jazzy seventh chords.
@@ -17,10 +17,10 @@ typical_progressions:
   - [i7, iv7, VImaj7, V7]
 
 drum_patterns:
-  boom_bap: # kick on 1 and the "and" of 3
+  boom_bap: # kick on 1 and the "and" of 3, ghost snares between the backbeats
     steps:
       kick:       "X.........x....."
-      snare:      "....X.......X..."
+      snare:      "....X..g....X..g"
       closed_hat: "x.x.x.x.x.x.x.x."
   boom_bap_straight: # kick on 1 and 3: the plain version
     steps:
@@ -35,7 +35,26 @@ drum_patterns:
       closed_hat: "x...x...x...x..."
 
 bass_patterns: [root_whole, root_fifth, root_eighths]
-chord_rhythms: [sustain, pulse_quarters]
+chord_rhythms: [sustain, pulse_quarters, charleston]
+
+# How sections change with their energy. Quiet ones (0.4 or less) fall back to the lazy
+# beat and held chords; loud ones (0.8 or more) add a soft shaker and an open hat.
+arrangement:
+  sparse: {drums: lazy, bass: root_whole, chords: sustain}
+  full:
+    drum_layer:
+      shaker:     "x.x.x.x.x.x.x.x."
+      open_hat:   "..............x."
+  fills: [toms, light] # lo-fi fills stay small
+  crash: false # crashes are too loud for lo-fi
+
+# Lo-fi sits behind the beat: a lazy snare, chords rolled like a keys player's hand,
+# and a little looseness everywhere. The bass often walks into the next chord.
+feel:
+  late: {snare: 0.03, rim: 0.03, chords: 0.015}
+  jitter: 0.015
+  roll: 0.035
+  bass_approach: 0.5
 
 defaults:
   drum_kit: room

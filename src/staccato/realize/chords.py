@@ -6,19 +6,33 @@
 2. Where. Voice leading: of every way to stack those notes inside the chord range,
    pick the one closest to the previous chord, so the harmony glides instead of
    jumping. A gentle pull toward the middle of the range stops it drifting.
-3. When. The part's rhythm: sustain, pulse_quarters, stabs_offbeat or arp_up.
+3. When. The part's rhythm, one bar at a time: held (sustain), on every beat or
+   eighth (pulse_quarters, pulse_eighths), short off-beat or syncopated hits
+   (stabs_offbeat, syncopated_stabs), on 1 and the "and" of 2 (charleston), broken up
+   like a pianist's left hand (broken), or arpeggiated (arp_up). Off-beats are softer.
 """
 
 import itertools
 import random
 from dataclasses import dataclass
 
+from staccato.realize.drums import swing_offset
 from staccato.session.model import Note
 from staccato.theory import chord_tones, scale_pitch_classes
 
 LOW, HIGH, CENTER = 50, 76, 62  # D3 to E5, centred on D4
 MAX_SPAN = 16  # semitones from lowest to highest note: keeps voicings compact
-BASE_VELOCITY = {"sustain": 66, "pulse_quarters": 72, "stabs_offbeat": 80, "arp_up": 70}
+BASE_VELOCITY = {
+    "sustain": 66,
+    "pulse_quarters": 72,
+    "pulse_eighths": 70,
+    "stabs_offbeat": 80,
+    "syncopated_stabs": 80,
+    "charleston": 70,
+    "broken": 66,
+    "arp_up": 70,
+}
+SYNCOPATED_STEPS = (0, 3, 6, 10, 12)  # sixteenths: the house piano's push
 HUMANIZE = 4
 
 
@@ -90,21 +104,51 @@ def voice(pcs: list[int], previous: list[int] | None) -> list[int]:
     return min(_candidates(pcs), key=lambda notes: _cost(notes, previous))
 
 
-def _hits(rhythm: str, beats: float, swing: float, voicing: list[int]):
-    """(start, length, pitches) for one chord lasting `beats`."""
-    if rhythm == "sustain":
-        return [(0.0, beats, voicing)]
-    if rhythm == "pulse_quarters":
-        return [(float(b), 0.9, voicing) for b in range(int(beats))]
-    if rhythm == "stabs_offbeat":
-        return [(b + 0.5 + swing, 0.35, voicing) for b in range(int(beats))]
-    if rhythm == "arp_up":
-        hits = []
-        for i in range(int(beats * 2)):  # eighth notes up through the chord
-            late = swing if i % 2 else 0.0  # odd eighths are the off-beats
-            hits.append((i * 0.5 + late, 0.5, [voicing[i % len(voicing)]]))
-        return hits
+def _bar(rhythm: str, swing: float, voicing: list[int]):
+    """(start, length, pitches, accent) for one 4-beat bar of `rhythm`."""
+
+    def late(eighth: int) -> float:  # the odd eighths are the off-beats: they swing
+        return swing if eighth % 2 else 0.0
+
+    match rhythm:
+        case "pulse_quarters":
+            return [(float(b), 0.9, voicing, 6 if b == 0 else 0) for b in range(4)]
+        case "pulse_eighths":
+            return [(i * 0.5 + late(i), 0.42, voicing, 6 if i == 0 else -10 if i % 2 else 0)
+                    for i in range(8)]  # fmt: skip
+        case "stabs_offbeat":
+            return [(b + 0.5 + swing, 0.35, voicing, 0) for b in range(4)]
+        case "syncopated_stabs":
+            return [(s * 0.25 + swing_offset(s, swing), 0.3, voicing, 6 if s == 0 else 0)
+                    for s in SYNCOPATED_STEPS]  # fmt: skip
+        case "charleston":
+            return [(0.0, 1.4, voicing, 6), (1.5 + swing, 2.4, voicing, -4)]
+        case "broken":
+            lows, top = voicing[:-1] or voicing, voicing[-1]
+            order = [lows[0], top, lows[1 % len(lows)], top,
+                     lows[2 % len(lows)], top, lows[1 % len(lows)], top]  # fmt: skip
+            # Each note rings to the end of the bar, like a held sustain pedal.
+            return [(i * 0.5 + late(i), 4 - i * 0.5, [p], 6 if i == 0 else -8 if p == top else 0)
+                    for i, p in enumerate(order)]  # fmt: skip
+        case "arp_up":
+            return [(i * 0.5 + late(i), 0.5, [voicing[i % len(voicing)]], 0) for i in range(8)]
     raise ValueError(f"unknown chord rhythm '{rhythm}'")
+
+
+def _hits(rhythm: str, beats: float, swing: float, voicing: list[int]):
+    """(start, length, pitches, accent) for one chord lasting `beats`: the rhythm's bar,
+    repeated, and cut off where the chord ends."""
+    if rhythm == "sustain":
+        return [(0.0, beats, voicing, 6)]
+    hits = []
+    bar = 0.0
+    while bar < beats:
+        for start, length, pitches, accent in _bar(rhythm, swing, voicing):
+            at = bar + start
+            if at < beats:
+                hits.append((at, min(length, beats - at), pitches, accent))
+        bar += 4
+    return hits
 
 
 def chord_notes(
@@ -125,8 +169,7 @@ def chord_notes(
     for event in events:
         pcs = chord_pitch_classes(event.rn, key, mode, voicing_style)
         previous = voice(pcs, previous)
-        for start, length, pitches in _hits(rhythm, event.beats, swing, previous):
-            accent = 6 if start == 0 else 0  # lean on the chord change
+        for start, length, pitches, accent in _hits(rhythm, event.beats, swing, previous):
             for pitch in pitches:
                 velocity = round(base) + accent + rng.randint(-HUMANIZE, HUMANIZE)
                 notes.append(

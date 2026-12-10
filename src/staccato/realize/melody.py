@@ -15,6 +15,11 @@ So `["repeat", "step_up", "repeat", "resolve"]` gives a four-statement phrase th
 lands home. Every section starts the phrase again, and its last statement resolves
 when `resolve` is in the list. Working in scale steps keeps every change in key.
 
+Loud sections (a chorus, a drop) play the hook instead: the plan's own, or one made
+from the motif, its first half and then that half answered (the same notes backwards),
+a third higher. It is new, but it uses only the motif's own steps, and it sits above
+the verse, so the chorus lifts.
+
 Then the melody is fitted to the chords: a strong note (on the bar, or held on a beat)
 that sits a half step above a chord note clashes, so it moves down onto that chord
 note. F over C major becomes E. A clash the plan declares on purpose is kept.
@@ -57,6 +62,15 @@ def motif_steps(motif) -> list[Step]:
         )
         for n in motif
     ]
+
+
+def hook_from(steps: list[Step]) -> list[Step]:
+    """A hook made from the motif: its first half, answered, two scale steps higher."""
+    pitched = [i for i, s in enumerate(steps) if s.index is not None]
+    cell = steps
+    if len(pitched) >= 3:
+        cell = steps[: pitched[(len(pitched) + 1) // 2 - 1] + 1]
+    return _shift(cell + _answer(cell), 2)
 
 
 def _pitched(steps: list[Step]) -> list[int]:
@@ -151,9 +165,15 @@ def melody_notes(
     rng: random.Random,
     octave_shift: int = 0,
     harmony: list[HarmonySpan] | None = None,
+    hook: list | None = None,
+    play_hook: bool = False,
 ) -> list[Note]:
+    """The melody for one section: the motif, or with `play_hook` the hook (the plan's
+    `hook`, or one made from the motif). Both share the motif's octave."""
     steps = motif_steps(motif)
     base = base_octave(steps, key, mode, pitch_range) + octave_shift
+    if play_hook:
+        steps = motif_steps(hook) if hook else hook_from(steps)
     slot = slot_beats(steps)
     statements = math.ceil(section_beats / slot)  # a long motif plays what fits
     velocity_base = BASE_VELOCITY * (0.8 + 0.3 * energy)

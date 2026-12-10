@@ -25,8 +25,10 @@ import yaml
 from staccato.config import Settings
 from staccato.eval.cases import load_cases
 from staccato.eval.revisions import load_revision_cases
+from staccato.genres import load_genre
 from staccato.log import RunRecord, read_runs
 from staccato.realize import realize
+from staccato.realize.arrangement import arrange
 from staccato.schema import SongPlan
 from staccato.session.model import Session
 from staccato.studio.backend import MidiFileBackend
@@ -74,6 +76,7 @@ def describe(plan: SongPlan, seed: int) -> dict[str, Any]:
         "bars": plan.total_bars,
         "prompt": plan.request.text,
         "form": plan.form,
+        "arrangement": [a.describe() for a in arrange(plan, load_genre(plan.genre), seed)],
         "sections": [
             {
                 "name": s.name,

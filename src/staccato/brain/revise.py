@@ -61,15 +61,20 @@ Rules:
 Where things live:
 - one section: /sections/N/chords, /sections/N/bars, /sections/N/energy (0-1, how hard
   everything plays), /sections/N/mute (parts that sit out),
-  /sections/N/overrides/drum_pattern, /sections/N/overrides/melody_octave (-1, 0, 1)
+  /sections/N/overrides/drum_pattern, /bass_pattern, /chord_rhythm,
+  /sections/N/overrides/fill (the drum fill at its end: none, light, snare, toms, build),
+  /sections/N/overrides/melody_octave (-1, 0, 1),
+  /sections/N/overrides/melody ("motif" or "hook": which tune plays there)
 - one part, everywhere: /parts/drums, /parts/bass, /parts/chords, /parts/melody
-  (pattern, instrument, voicing, rhythm, motif, develop, pitch_range, mix)
+  (pattern, instrument, voicing, rhythm, motif, hook (the chorus tune), develop,
+  pitch_range, mix)
 - the whole song: /bpm, /key, /mode, /form (the order sections play in)
 
 Typical asks: brighter = melody up an octave, higher energy, brighter chords or
-instrument; bigger = more energy, a fuller drum pattern, unmute parts; darker or sadder =
-minor chords, lower melody; simpler or sparser = mute parts, lower energy; faster or
-slower = /bpm; longer or shorter = /sections/N/bars or /form."""
+instrument; bigger = more energy (0.8 or more plays full), a fuller drum pattern, unmute
+parts, a fill or build before it; darker or sadder = minor chords, lower melody; simpler
+or sparser = mute parts, lower energy (0.4 or less plays sparse); faster or slower =
+/bpm; longer or shorter = /sections/N/bars or /form."""
 
 
 def system_prompt(plan: SongPlan) -> str:

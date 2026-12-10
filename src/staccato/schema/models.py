@@ -30,7 +30,18 @@ DevelopStep = Literal[
 BassPattern = Literal[
     "root_whole", "root_fifth", "root_eighths", "root_offbeat", "octave_pump", "walking"
 ]
-ChordRhythm = Literal["sustain", "pulse_quarters", "stabs_offbeat", "arp_up"]
+ChordRhythm = Literal[
+    "sustain",  # held for the chord's length
+    "pulse_quarters",  # every beat
+    "pulse_eighths",  # every eighth, the off-beats softer: driving pop piano
+    "stabs_offbeat",  # short hits on the "and" of each beat
+    "syncopated_stabs",  # house piano: hits on 1, the "a" of 1, the "and" of 2, 3 and 4
+    "charleston",  # on 1, held, then on the "and" of 2: jazzy keys
+    "broken",  # piano broken chords: low note, top, middle, top, held like a pedal
+    "arp_up",  # eighth notes up through the chord
+]
+# The drum fill at the end of a section: "auto" picks one from what comes next.
+Fill = Literal["auto", "none", "light", "snare", "toms", "build"]
 
 BEATS_PER_BAR = 4  # v1 is 4/4 only
 TONIC_PATTERN = r"^[A-G][#b]?$"
@@ -118,6 +129,13 @@ class MotifNote(Strict):
 class Melody(Strict):
     motif: list[MotifNote] = Field(min_length=2, max_length=16)
     develop: list[DevelopStep] = Field([], description="How the motif changes across the song")
+    hook: list[MotifNote] | None = Field(
+        None,
+        min_length=2,
+        max_length=16,
+        description="The chorus melody, played in loud sections (energy 0.8 or more). Unset, it "
+        "is made from the motif: its first half, then answered, a third higher",
+    )
     pitch_range: Literal["low", "mid", "high"] = Field("mid", description="Where the melody sits")
     instrument: Instrument = "vibraphone"
     mix: Mix = Mix()
@@ -149,8 +167,21 @@ class Parts(Strict):
 
 
 class SectionOverrides(Strict):
+    """What this section does differently. Unset, the section's energy decides: quiet
+    sections thin out, loud ones fill up (the genre says how)."""
+
     drum_pattern: str | None = Field(None, description="Use a different drum pattern here")
+    bass_pattern: BassPattern | None = Field(None, description="Use a different bass pattern here")
+    chord_rhythm: ChordRhythm | None = Field(None, description="Play the chords differently here")
+    fill: Fill = Field(
+        "auto",
+        description="The drum fill at the end of this section: auto picks one from what comes "
+        "next; none, light, snare, toms, or build (a snare roll and a gap, before a drop)",
+    )
     melody_octave: int = Field(0, ge=-1, le=1, description="Move the melody up or down here")
+    melody: Literal["motif", "hook"] | None = Field(
+        None, description="Which tune plays here; unset, loud sections play the hook"
+    )
 
 
 class Section(Strict):
@@ -297,6 +328,15 @@ class SongPlan(Strict):
                 problems.append(
                     f"section '{s.name}' changes the drum pattern, but there are no drums"
                 )
+            asks = [
+                (s.overrides.bass_pattern, "bass", "changes the bass pattern"),
+                (s.overrides.chord_rhythm, "chords", "changes the chord rhythm"),
+                (s.overrides.fill not in ("auto", "none"), "drums", "asks for a drum fill"),
+                (s.overrides.melody, "melody", "picks a tune"),
+            ]
+            for asked, role, what in asks:
+                if asked and getattr(self.parts, role) is None:
+                    problems.append(f"section '{s.name}' {what}, but the song has no {role}")
             if s.overrides.melody_octave and self.parts.melody is None:
                 problems.append(f"section '{s.name}' moves the melody, but there is no melody")
 

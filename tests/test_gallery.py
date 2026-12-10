@@ -45,6 +45,8 @@ def test_describe_spells_the_chords_and_reports_the_checks(plan):
     assert info["key"] == f"{plan.key} {plan.mode}"
     assert info["bars"] == plan.total_bars
     assert info["passes"] is True
+    assert [a["section"] for a in info["arrangement"]] == plan.form
+    assert info["arrangement"][-1]["fill"] == "none"
     first = info["sections"][0]["chords"][0]
     assert first["rn"] == plan.sections[0].chords[0].rn
     assert all(name.strip() for name in first["notes"].split("-"))

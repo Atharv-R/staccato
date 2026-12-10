@@ -34,7 +34,7 @@ def test_unknown_genre_lists_the_options():
     "steps, problem",
     [
         ({"kick": "x...x...x...x.."}, "16 steps per bar"),
-        ({"kick": "x...o...x...x..."}, "only x, X and ."),
+        ({"kick": "x...o...x...x..."}, "only x, X, g and ."),
         ({"cowbell": "x...x...x...x..."}, "unknown drum 'cowbell'"),
         ({"kick": "x" * 16, "snare": "x" * 32}, "same number of steps"),
     ],

@@ -46,6 +46,16 @@ Every part of Staccato works from one document, the song plan: key, tempo, secti
 chords as Roman numerals, a groove and instrument for each part, a melody idea in scale
 degrees, and any rules broken on purpose. See `docs/writing-a-plan.md`.
 
+Code turns the plan into notes, and arranges it the way a producer would: each section's
+energy decides how full it plays (a sparse intro, a chorus with extra percussion and a
+driving bass; each genre says how), and drum fills lead from one section into the next,
+from a light fill to a snare build and a beat of silence before a drop, with a crash
+where the genre uses one. Ghost notes and open hats at the end of each phrase keep the
+groove moving. Chords are played the genre's way (rolled lo-fi keys, driving pop eighths,
+syncopated house piano stabs), the chorus gets a hook of its own, the bass steps into
+new chords, and each genre has a feel: lo-fi leans behind the beat, house stays tight.
+A section's overrides change any of this for that section.
+
 ## The planner
 
 `staccato make` sends the request to the model named in `config.yaml`, checks the plan it

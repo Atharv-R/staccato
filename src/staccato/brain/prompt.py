@@ -54,6 +54,7 @@ def _genre_menu(name: str) -> str:
             f"- drum patterns: {', '.join(g.drum_patterns)}",
             f"- bass patterns: {', '.join(g.bass_patterns)}",
             f"- chord rhythms: {', '.join(g.chord_rhythms)}",
+            f"- arrangement: {g.arrangement.summary()}",
             f"- typical sections: {', '.join(g.typical_sections)}",
             f"- typical progressions: {progressions}",
         ]

@@ -109,7 +109,11 @@
           "enum": [
             "sustain",
             "pulse_quarters",
+            "pulse_eighths",
             "stabs_offbeat",
+            "syncopated_stabs",
+            "charleston",
+            "broken",
             "arp_up"
           ],
           "title": "Rhythm",
@@ -301,6 +305,24 @@
           },
           "title": "Develop",
           "type": "array"
+        },
+        "hook": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MotifNote"
+              },
+              "maxItems": 16,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The chorus melody, played in loud sections (energy 0.8 or more). Unset, it is made from the motif: its first half, then answered, a third higher",
+          "title": "Hook"
         },
         "pitch_range": {
           "default": "mid",
@@ -716,7 +738,11 @@
           "$ref": "#/$defs/SectionOverrides",
           "default": {
             "drum_pattern": null,
-            "melody_octave": 0
+            "bass_pattern": null,
+            "chord_rhythm": null,
+            "fill": "auto",
+            "melody_octave": 0,
+            "melody": null
           }
         }
       },
@@ -730,6 +756,7 @@
     },
     "SectionOverrides": {
       "additionalProperties": false,
+      "description": "What this section does differently. Unset, the section's energy decides: quiet\nsections thin out, loud ones fill up (the genre says how).",
       "properties": {
         "drum_pattern": {
           "anyOf": [
@@ -744,6 +771,64 @@
           "description": "Use a different drum pattern here",
           "title": "Drum Pattern"
         },
+        "bass_pattern": {
+          "anyOf": [
+            {
+              "enum": [
+                "root_whole",
+                "root_fifth",
+                "root_eighths",
+                "root_offbeat",
+                "octave_pump",
+                "walking"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Use a different bass pattern here",
+          "title": "Bass Pattern"
+        },
+        "chord_rhythm": {
+          "anyOf": [
+            {
+              "enum": [
+                "sustain",
+                "pulse_quarters",
+                "pulse_eighths",
+                "stabs_offbeat",
+                "syncopated_stabs",
+                "charleston",
+                "broken",
+                "arp_up"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Play the chords differently here",
+          "title": "Chord Rhythm"
+        },
+        "fill": {
+          "default": "auto",
+          "description": "The drum fill at the end of this section: auto picks one from what comes next; none, light, snare, toms, or build (a snare roll and a gap, before a drop)",
+          "enum": [
+            "auto",
+            "none",
+            "light",
+            "snare",
+            "toms",
+            "build"
+          ],
+          "title": "Fill",
+          "type": "string"
+        },
         "melody_octave": {
           "default": 0,
           "description": "Move the melody up or down here",
@@ -751,6 +836,23 @@
           "minimum": -1,
           "title": "Melody Octave",
           "type": "integer"
+        },
+        "melody": {
+          "anyOf": [
+            {
+              "enum": [
+                "motif",
+                "hook"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which tune plays here; unset, loud sections play the hook",
+          "title": "Melody"
         }
       },
       "title": "SectionOverrides",

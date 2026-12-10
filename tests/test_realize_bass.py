@@ -100,6 +100,8 @@ def test_bass_plays_the_chord_playing(path):
             event = next(e for e in reversed(events) if e.start <= note.start)
             tones = chord_tones(event.rn, plan.key, plan.mode)
             allowed = {tones.root, (tones.root + tones.intervals[2]) % 12}
+            if note.start >= event.start + event.beats - 1:  # the last beat may step in
+                allowed |= set(scale_pitch_classes(plan.key, plan.mode))
             assert note.pitch % 12 in allowed, (clip.name, note, event.rn)
             assert LOW <= note.pitch <= HIGH + 12  # octave_pump adds the octave above
 
@@ -113,7 +115,7 @@ def test_every_chord_change_starts_on_the_root(path):
         section = plan.section(clip.name.split("_", 1)[1])
         for event in chord_events(section.chords, section.bars * 4):
             first = min((n for n in clip.notes if n.start >= event.start), key=lambda n: n.start)
-            assert first.start == event.start
+            assert first.start == pytest.approx(event.start, abs=0.1)  # the feel: a hair late
             assert first.pitch % 12 == chord_tones(event.rn, plan.key, plan.mode).root
 
 

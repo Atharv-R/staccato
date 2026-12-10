@@ -1,6 +1,6 @@
 # House. Grids: 16 steps per bar (sixteenth notes).
 #   step:  1 . . . 2 . . . 3 . . . 4 . . .
-#   x = hit, X = accented hit, . = rest
+#   x = hit, X = accented hit, g = ghost note (very soft), . = rest
 
 name: house
 description: Four-on-the-floor dance music built on loops and long builds.
@@ -33,7 +33,26 @@ drum_patterns:
       closed_hat: "..x...x...x...x."
 
 bass_patterns: [octave_pump, root_offbeat, root_eighths]
-chord_rhythms: [stabs_offbeat, sustain]
+chord_rhythms: [stabs_offbeat, syncopated_stabs, sustain, charleston]
+
+# How sections change with their energy. Quiet ones (0.4 or less) strip back to kick and
+# hats under held chords; loud ones (0.8 or more) open the hats, add a shaker and push
+# the chords in syncopated piano stabs. Before a drop, a snare roll builds and the beat
+# stops for a moment.
+arrangement:
+  sparse: {drums: minimal, chords: sustain}
+  full:
+    drum_layer:
+      open_hat:   "..x...x...x...x."
+      shaker:     "x.x.x.x.x.x.x.x."
+    chords: syncopated_stabs
+  fills: [build, snare]
+  crash: true
+
+# House is machine-tight: only a hair of looseness, and the bass mostly stays on roots.
+feel:
+  jitter: 0.004
+  bass_approach: 0.15
 
 defaults:
   drum_kit: electronic
