@@ -20,6 +20,9 @@ from the motif, its first half and then that half answered (the same notes backw
 a third higher. It is new, but it uses only the motif's own steps, and it sits above
 the verse, so the chorus lifts.
 
+A section with a `tune` plays that instead: the melody written out note by note, in
+the same home octave as the motif, repeated as written to fill the section.
+
 Then the melody is fitted to the chords: a strong note (on the bar, or held on a beat)
 that sits a half step above a chord note clashes, so it moves down onto that chord
 note. F over C major becomes E. A clash the plan declares on purpose is kept.
@@ -31,6 +34,7 @@ from dataclasses import dataclass, replace
 
 from staccato.realize.drums import swing_offset
 from staccato.realize.harmony import HarmonySpan, is_strong, span_at
+from staccato.schema.tune import parse_tune
 from staccato.session.model import Note
 from staccato.theory import avoid_note, degree_midi
 
@@ -71,6 +75,15 @@ def hook_from(steps: list[Step]) -> list[Step]:
     if len(pitched) >= 3:
         cell = steps[: pitched[(len(pitched) + 1) // 2 - 1] + 1]
     return _shift(cell + _answer(cell), 2)
+
+
+def tune_steps(tune: str) -> list[Step]:
+    """A section's tune as steps, bar after bar."""
+    return [
+        Step(None if n.degree is None else (n.degree - 1) + 7 * n.octave, n.accidental, n.beats)
+        for bar in parse_tune(tune)
+        for n in bar
+    ]
 
 
 def _pitched(steps: list[Step]) -> list[int]:
@@ -167,12 +180,16 @@ def melody_notes(
     harmony: list[HarmonySpan] | None = None,
     hook: list | None = None,
     play_hook: bool = False,
+    tune: str | None = None,
 ) -> list[Note]:
-    """The melody for one section: the motif, or with `play_hook` the hook (the plan's
-    `hook`, or one made from the motif). Both share the motif's octave."""
+    """The melody for one section: its `tune` if it has one, else the motif, or with
+    `play_hook` the hook (the plan's `hook`, or one made from the motif). All of them
+    share the motif's home octave."""
     steps = motif_steps(motif)
     base = base_octave(steps, key, mode, pitch_range) + octave_shift
-    if play_hook:
+    if tune:
+        steps, develop = tune_steps(tune), ["repeat"]  # played as written
+    elif play_hook:
         steps = motif_steps(hook) if hook else hook_from(steps)
     slot = slot_beats(steps)
     statements = math.ceil(section_beats / slot)  # a long motif plays what fits

@@ -61,11 +61,17 @@ def _genre_menu(name: str) -> str:
     )
 
 
+def _has_tunes(path: Path) -> bool:
+    return any(s.tune for s in load_plan(path).sections)
+
+
 def example_for(genre: str | None) -> Path:
+    """The example plan shown to the model: one of the genre's, preferring one whose
+    melody is written out as tunes, so the model sees how."""
     if genre:
-        matches = sorted(p for p in EXAMPLES.glob("*.json") if load_plan(p).genre == genre)
+        matches = [p for p in EXAMPLES.glob("*.json") if load_plan(p).genre == genre]
         if matches:
-            return matches[0]
+            return min(matches, key=lambda p: (not _has_tunes(p), p.name))
     return EXAMPLES / DEFAULT_EXAMPLE
 
 

@@ -8,6 +8,9 @@ them and the model keeps its music:
   names (verse, verse_2) and `form` plays them in the order they were written
 - chords that do not fit their section: the section gets the nearest number of bars
   the chords fit
+- a tune whose bars do not add up to 4 beats: a short bar is padded with a rest, a
+  long one trimmed from its end; a tune that does not fit its section is cut to the
+  longest length that does
 - a song longer or shorter than the person asked for: `form` drops repeated middle
   sections, or repeats middle sections before the ending, until the length is close
   enough. The intro and the ending stay where the model put them.
@@ -19,6 +22,8 @@ report.
 
 from collections import Counter
 
+from staccato.schema.tune import BEATS_PER_BAR as TUNE_BAR
+from staccato.schema.tune import TuneError, TuneNote, format_note, parse_note, split_bars
 from staccato.verify.hard import length_tolerance
 
 BEATS_PER_BAR = 4
@@ -99,6 +104,55 @@ def fit_bars_to_chords(data: dict) -> list[str]:
     return fixes
 
 
+def _fit_bar(notes: list[TuneNote]) -> list[TuneNote]:
+    """The bar padded with a rest, or trimmed from its end, to exactly 4 beats."""
+    total = sum(n.beats for n in notes)
+    if total < TUNE_BAR:
+        return [*notes, TuneNote(None, 0, 0, TUNE_BAR - total)]
+    fitted, used = [], 0.0
+    for n in notes:
+        room = TUNE_BAR - used
+        if room <= 0:
+            break
+        fitted.append(n if n.beats <= room else TuneNote(n.degree, n.accidental, n.octave, room))
+        used += min(n.beats, room)
+    return fitted
+
+
+def fit_tunes(data: dict) -> list[str]:
+    fixes: list[str] = []
+    for s in data.get("sections") or []:
+        if not isinstance(s, dict) or not isinstance(s.get("tune"), str):
+            continue
+        try:
+            bars = [[parse_note(t) for t in tokens] for tokens in split_bars(s["tune"])]
+        except TuneError:
+            continue  # not the arithmetic: the schema reports it
+        if not bars or not all(bars):
+            continue
+        name = s.get("name")
+        for i, notes in enumerate(bars):
+            total = sum(n.beats for n in notes)
+            if abs(total - TUNE_BAR) > 1e-9:
+                bars[i] = _fit_bar(notes)
+                how = "padded it with a rest" if total < TUNE_BAR else "trimmed its end"
+                fixes.append(
+                    f"section '{name}': tune bar {i + 1} added up to {total:g} beats; {how}"
+                )
+        section_bars = s.get("bars")
+        if isinstance(section_bars, int) and section_bars > 0:
+            fits = [b for b in range(1, len(bars) + 1) if section_bars % b == 0]
+            keep = max(fits) if fits else len(bars)
+            if keep < len(bars):
+                fixes.append(
+                    f"section '{name}': its tune was {len(bars)} bars, which does not fit "
+                    f"{section_bars} bars; kept the first {keep}"
+                )
+                bars = bars[:keep]
+        s["tune"] = " | ".join(" ".join(format_note(n) for n in notes) for notes in bars)
+    return fixes
+
+
 def _song_bars(data: dict) -> dict[str, int] | None:
     """Each section's bars, if every section and every name in `form` is usable."""
     sections, form = data.get("sections"), data.get("form")
@@ -171,4 +225,9 @@ def fit_form_to_length(data: dict) -> list[str]:
 
 def tidy(data: dict) -> list[str]:
     """Fix the bookkeeping in place. Returns what was fixed, one line each."""
-    return split_repeated_sections(data) + fit_bars_to_chords(data) + fit_form_to_length(data)
+    return (
+        split_repeated_sections(data)
+        + fit_bars_to_chords(data)
+        + fit_tunes(data)
+        + fit_form_to_length(data)
+    )

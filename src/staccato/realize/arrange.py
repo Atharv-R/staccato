@@ -116,6 +116,7 @@ def _melody(ctx: Context) -> list[Note]:
         harmony=harmony_spans(ctx.plan, ctx.section),
         hook=part.hook,
         play_hook=ctx.arrangement.melody == "hook",
+        tune=ctx.section.tune,
     )
 
 

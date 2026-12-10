@@ -107,6 +107,33 @@ of the motif. Leave `hook` out and one is made from the motif: its first half, t
 answered, a third higher. Write a `hook` (same shape as `motif`) for a chorus tune of
 its own. A section's `overrides.melody` (`"motif"` or `"hook"`) picks the tune there.
 
+### Tunes: the melody, note by note
+
+Better still, write each section's melody out as a `tune`. A section with a tune plays
+it instead of the motif:
+
+```json
+"tune": "3:1 3:0.5 2:0.5 1:1 r:1 | r:0.5 1:0.5 6,:0.5 1:0.5 4:1.5 3:0.5 | 3:1 5:1 3:1 2:1 | 2:2 r:2"
+```
+
+- Each note is `degree:beats`. Degrees 1 to 7 are in the melody's home octave; `'` after
+  a degree is an octave up (`1'`), `,` an octave down (`5,`). `b` or `#` before it moves
+  it a half step (`b7`). `r` is a rest. Beats go from 0.25 to 4.
+- Bars are split by `|` and each adds up to exactly 4 beats.
+- The tune repeats to fill its section: 2 or 4 bars is usual, and the section's bars
+  must be a whole number of tune lengths (a 4-bar tune in an 8-bar section plays twice).
+- Write one for every section where the melody plays; a section that mutes the melody
+  needs none.
+
+What makes a tune good:
+- Land on the chord's own notes on beats 1 and 3, and step between them.
+- Phrase it like speech: a question that stops away from home, then an answer that
+  lands on 1. Leave rests to breathe, and hold the last note of a phrase.
+- Repeat a rhythm so people can remember it, then vary it once.
+- Give each section its own job: a verse lower and calmer, a chorus higher with a
+  catchy repeated rhythm, a bridge different from both.
+- Move mostly by step; keep leaps to a sixth or an octave.
+
 ### Instruments and mix
 
 Instruments come from a fixed menu in `src/staccato/schema/instruments.py`, such as

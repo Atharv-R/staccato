@@ -10,6 +10,7 @@ import re
 from staccato.genres import load_genre
 from staccato.schema import ProducerNote, SongPlan
 from staccato.schema.models import ROMAN_PATTERN, PatchOp
+from staccato.schema.tune import parse_tune
 from staccato.theory import (
     chord_tones,
     degree_midi,
@@ -248,4 +249,43 @@ def melody_leap(plan: SongPlan) -> list[Issue]:
                     part="melody",
                 )
             )
+    return issues + _tune_leaps(plan)
+
+
+def _tune_leaps(plan: SongPlan) -> list[Issue]:
+    """Leaps inside each section's tune, and from its end back to its start when it
+    repeats. One issue per section: the first leap, with where it is."""
+    issues = []
+    for section in plan.sections:
+        if not section.tune or "melody" in section.mute:
+            continue
+        notes = [
+            (bar, degree_midi(plan.key, plan.mode, n.degree, n.octave, n.accidental))
+            for bar, notes_in_bar in enumerate(parse_tune(section.tune), start=1)
+            for n in notes_in_bar
+            if n.degree is not None
+        ]
+        pairs = list(zip(notes, notes[1:], strict=False))
+        repeats = len(parse_tune(section.tune)) < section.bars
+        if repeats and len(notes) > 2:
+            pairs.append((notes[-1], notes[0]))
+        for (bar_a, a), (bar_b, b) in pairs:
+            if not leap_too_far(abs(b - a)):
+                continue
+            back = " (as the tune repeats)" if bar_b < bar_a else ""
+            issues.append(
+                Issue(
+                    rule="melody_leap",
+                    tier="style",
+                    where=f"sections.{section.name}.tune, bar {bar_b}",
+                    message=(
+                        f"the tune leaps {abs(b - a)} semitones from {midi_name(a)} to "
+                        f"{midi_name(b)}{back}; sevenths and leaps over an octave are hard "
+                        "to sing. Move one of the notes an octave (' or ,) or pick a nearer one"
+                    ),
+                    section=section.name,
+                    part="melody",
+                )
+            )
+            break
     return issues

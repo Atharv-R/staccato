@@ -14,6 +14,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from staccato.schema.instruments import DrumKit, Instrument
+from staccato.schema.tune import TuneError, parse_tune
 
 Genre = Literal["lofi", "pop", "house"]
 Mode = Literal["major", "minor"]
@@ -194,7 +195,31 @@ class Section(Strict):
         description="Fills the section exactly, or repeats a whole number of times",
     )
     mute: list[PartRole] = Field([], description="Parts that sit out in this section")
+    tune: str | None = Field(
+        None,
+        max_length=1200,
+        description="The melody here, note by note: degree:beats, bars split by |, each bar "
+        '4 beats, e.g. "3:1 5:1 6:2 | 5:3 r:1". \' after a degree is an octave up, , down; '
+        "b or # before it a half step; r is a rest. It repeats to fill the section",
+    )
     overrides: SectionOverrides = SectionOverrides()
+
+    @model_validator(mode="after")
+    def _tune_fits(self) -> "Section":
+        if self.tune is None:
+            return self
+        try:
+            bars = len(parse_tune(self.tune))
+        except TuneError as e:
+            raise ValueError(f"section '{self.name}': tune: {e}") from e
+        if bars > self.bars or self.bars % bars:
+            fits = [b for b in (1, 2, 4, 8, 16) if self.bars % b == 0 and b <= self.bars]
+            raise ValueError(
+                f"section '{self.name}': its tune is {bars} bars, which does not fit "
+                f"{self.bars} bars; it must fill the section or repeat a whole number of "
+                f"times. Fix: write {_or(fits[-3:])} bars"
+            )
+        return self
 
     @model_validator(mode="after")
     def _chords_fit(self) -> "Section":
@@ -333,6 +358,7 @@ class SongPlan(Strict):
                 (s.overrides.chord_rhythm, "chords", "changes the chord rhythm"),
                 (s.overrides.fill not in ("auto", "none"), "drums", "asks for a drum fill"),
                 (s.overrides.melody, "melody", "picks a tune"),
+                (s.tune, "melody", "has a tune"),
             ]
             for asked, role, what in asks:
                 if asked and getattr(self.parts, role) is None:

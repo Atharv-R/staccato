@@ -137,6 +137,19 @@ def _eval(args, settings) -> int:
         out = results / "revisions" / f"{label}.jsonl"
         print(f"Revision eval: {len(chosen)} changes with {settings.model} -> {out}")
         run_revisions(chosen, settings, out, say=lambda line: print(line, flush=True))
+    elif args.eval_command == "listen":
+        from staccato.eval.listen import build_listening_test, plans_with_tunes
+        from staccato.eval.runner import label_for
+
+        model = args.model or settings.model
+        run = results / f"{label_for(model)}-{args.label}.jsonl"
+        plans = plans_with_tunes(run, args.limit)
+        if not plans:
+            raise ValueError(f"no passing songs with tunes in {run}; run the eval with --label")
+        print(f"Listening test: {len(plans)} songs, each with two melodies -> {args.dir}/")
+        page = build_listening_test(plans, settings, Path(args.dir))
+        print(f"✓ wrote {page}. Open it: open {page}")
+        return 0
     elif args.eval_command == "baseline":
         from staccato.eval.baseline import run_baseline
 
@@ -346,6 +359,13 @@ def main(argv: list[str] | None = None) -> None:
     ev_rev.add_argument("--ids", help="only these cases, comma-separated: pop-r01,house-r02")
     ev_rev.add_argument("--label", help="a name for this run, kept apart from other runs")
     ev_sub.add_parser("baseline", help="score the no-LLM template baseline (seconds)")
+    ev_lis = ev_sub.add_parser(
+        "listen", help="a blind listening test: the model's tunes against the code's melody"
+    )
+    ev_lis.add_argument("--model", help="the run's provider/model; default: config.yaml's")
+    ev_lis.add_argument("--label", default="tunes", help="the run's label (default: tunes)")
+    ev_lis.add_argument("--limit", type=int, help="only the first N songs")
+    ev_lis.add_argument("--dir", default="out/listen", help="where to write the test")
     ev_sub.add_parser("report", help="rewrite eval/RESULTS.md from the saved runs")
     for p in ev_sub.choices.values():
         p.add_argument("--prompts", default="eval/prompts.jsonl")

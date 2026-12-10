@@ -60,7 +60,8 @@ Rules:
 
 Where things live:
 - one section: /sections/N/chords, /sections/N/bars, /sections/N/energy (0-1, how hard
-  everything plays), /sections/N/mute (parts that sit out),
+  everything plays), /sections/N/mute (parts that sit out), /sections/N/tune (its
+  melody, note by note: degree:beats, bars split by |, each bar 4 beats),
   /sections/N/overrides/drum_pattern, /bass_pattern, /chord_rhythm,
   /sections/N/overrides/fill (the drum fill at its end: none, light, snare, toms, build),
   /sections/N/overrides/melody_octave (-1, 0, 1),

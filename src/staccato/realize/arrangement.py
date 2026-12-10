@@ -11,7 +11,8 @@ loop; real songs thin out and fill up. So every time a section plays, it gets:
         light one when the music stays level or drops, a bigger one (snare or toms) when
         it rises, and a build (a snare roll, then a beat of silence) before a big drop.
     a crash on its first beat, after a big fill, in genres that use one.
-    a tune: full sections play the melody's hook, the rest its motif.
+    a tune: its own written-out tune if it has one; otherwise full sections play the
+        melody's hook, the rest its motif.
 
 A section's overrides always win: they are what the plan, or the person, asked for.
 The same plan and seed always give the same arrangement.
@@ -44,7 +45,7 @@ class Arrangement:
     chord_rhythm: str | None = None
     fill: str = "none"  # at the end: none, light, snare, toms or build
     crash: bool = False  # on the first beat
-    melody: str | None = None  # "motif" or "hook"; None when the song has no melody
+    melody: str | None = None  # "tune", "motif" or "hook"; None when there is no melody
 
     def describe(self) -> dict:
         """For people (and the page): what plays here, in plain words."""
@@ -117,6 +118,8 @@ def arrange(plan: SongPlan, profile: GenreProfile, seed: int = 7) -> list[Arrang
         melody = None
         if parts.melody is not None:
             melody = asked.melody or ("hook" if level == "full" else "motif")
+            if section.tune:
+                melody = "tune"
 
         following = sections[i + 1] if i + 1 < len(sections) else None
         rng = random.Random(f"{seed}:fill:{i}")

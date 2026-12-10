@@ -66,6 +66,8 @@ def test_a_hook_is_the_motifs_first_half_answered_a_third_higher():
 
 def test_loud_sections_play_the_hook_higher():
     song = plan("pop_c_major_bright_lights")  # the chorus is at 0.9
+    for s in song.sections:
+        s.tune = None  # leave the melody to the motif and the hook
     melody = realize(song).track("melody")
 
     def average(name):
@@ -89,6 +91,7 @@ def test_a_written_hook_is_played_and_checked():
 def test_a_section_can_ask_for_the_motif():
     song = plan("pop_c_major_bright_lights")
     chorus = next(s for s in song.sections if s.name == "chorus")
+    chorus.tune = None  # a written tune would win over both
 
     def chorus_pitches():
         clips = realize(song).track("melody").clips

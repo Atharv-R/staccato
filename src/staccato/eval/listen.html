@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staccato: which melody is better?</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#e2e4e8, #2a2e35); --mute: light-dark(#5a606b, #a5abb5);
+    --panel: light-dark(#f4f5f7, #191c21); --accent: #e2683c; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { margin: 0 0 4px; } .lead { color: var(--mute); margin: 0 0 24px; }
+  .pair { background: var(--panel); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .pair h2 { font-size: 15px; margin: 0 0 8px; font-weight: 600; }
+  .pair h2 span { color: var(--mute); font-weight: 400; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row label { display: block; font-weight: 600; margin-bottom: 4px; }
+  audio { width: 100%; }
+  .pick { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .pick button { font: inherit; border: 1px solid var(--line); background: transparent; color: inherit;
+    border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 36px; }
+  .pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .answer { margin: 8px 0 0; color: var(--mute); }
+  .reveal { font: inherit; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 18px;
+    background: var(--accent); color: #fff; cursor: pointer; }
+  .summary { font-size: 18px; margin-top: 16px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Which melody is better?</h1>
+<p class="lead">Each song plays twice with everything the same except the melody. Listen to both,
+  pick the one whose melody you like more, then reveal which was which. Your picks are kept in
+  this browser.</p>
+<div id="pairs" data-pairs="{{pairs}}"></div>
+<button class="reveal" type="button">Reveal</button>
+<p class="summary" aria-live="polite"></p>
+<script>
+"use strict";
+const pairs = JSON.parse(document.getElementById("pairs").dataset.pairs);
+const KEY = "{{key}}";
+const picks = JSON.parse(localStorage.getItem("staccato-listen") || "{}");
+const box = document.getElementById("pairs");
+for (const p of pairs) {
+  const div = document.createElement("section");
+  div.className = "pair";
+  div.innerHTML = `<h2>Song ${p.n} <span>· ${p.genre} · “${p.prompt.replace(/[<>&]/g, "")}”</span></h2>
+    <div class="row"><div><label>A</label><audio controls preload="none" src="${p.A}"></audio></div>
+    <div><label>B</label><audio controls preload="none" src="${p.B}"></audio></div></div>
+    <div class="pick" role="group" aria-label="Which melody is better in song ${p.n}"></div>
+    <p class="answer"></p>`;
+  const group = div.querySelector(".pick");
+  for (const [value, label] of [["A", "A is better"], ["B", "B is better"], ["same", "About the same"]]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.value = value;
+    b.setAttribute("aria-pressed", String(picks[p.n] === value));
+    b.addEventListener("click", () => {
+      picks[p.n] = value;
+      localStorage.setItem("staccato-listen", JSON.stringify(picks));
+      for (const o of group.children) o.setAttribute("aria-pressed", String(o === b));
+    });
+    group.append(b);
+  }
+  box.append(div);
+}
+// Only one song plays at a time.
+document.addEventListener("play", (e) => {
+  for (const a of document.querySelectorAll("audio")) if (a !== e.target) a.pause();
+}, true);
+document.querySelector(".reveal").addEventListener("click", () => {
+  const key = JSON.parse(atob(KEY));
+  const tally = { tune: 0, motif: 0, same: 0, unpicked: 0 };
+  document.querySelectorAll(".pair").forEach((div, i) => {
+    const n = pairs[i].n, order = key[n], pick = picks[n];
+    const name = (w) => (w === "tune" ? "the model's written tune" : "the code's motif melody");
+    div.querySelector(".answer").textContent = `A was ${name(order[0])}; B was ${name(order[1])}.`;
+    if (!pick) tally.unpicked++;
+    else if (pick === "same") tally.same++;
+    else tally[order[pick === "A" ? 0 : 1]]++;
+  });
+  document.querySelector(".summary").textContent =
+    `Model's tune preferred: ${tally.tune} · code's melody preferred: ${tally.motif} · ` +
+    `about the same: ${tally.same}` + (tally.unpicked ? ` · not picked: ${tally.unpicked}` : "");
+});
+</script>
+</body>
+</html>

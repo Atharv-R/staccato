@@ -734,6 +734,20 @@
           "title": "Mute",
           "type": "array"
         },
+        "tune": {
+          "anyOf": [
+            {
+              "maxLength": 1200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The melody here, note by note: degree:beats, bars split by |, each bar 4 beats, e.g. \"3:1 5:1 6:2 | 5:3 r:1\". ' after a degree is an octave up, , down; b or # before it a half step; r is a rest. It repeats to fill the section",
+          "title": "Tune"
+        },
         "overrides": {
           "$ref": "#/$defs/SectionOverrides",
           "default": {

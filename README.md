@@ -43,8 +43,14 @@ built-in synth (sine tones, no drums). You can also open any `.mid` in GarageBan
 ## The song plan
 
 Every part of Staccato works from one document, the song plan: key, tempo, sections,
-chords as Roman numerals, a groove and instrument for each part, a melody idea in scale
-degrees, and any rules broken on purpose. See `docs/writing-a-plan.md`.
+chords as Roman numerals, a groove and instrument for each part, the melody, and any
+rules broken on purpose. See `docs/writing-a-plan.md`.
+
+The model writes each section's melody out note by note, in a compact notation (scale
+degree and beats, bars split by `|`: `"3:1 5:1 6:2 | 5:3 r:1"`), so a chorus gets a tune
+of its own and any note can be changed later by asking. Code checks it (each bar adds up,
+no unsingable leaps) and fixes the arithmetic; a section without a tune plays the plan's
+short motif, developed.
 
 Code turns the plan into notes, and arranges it the way a producer would: each section's
 energy decides how full it plays (a sparse intro, a chorus with extra percussion and a
