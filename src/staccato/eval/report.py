@@ -97,20 +97,36 @@ def render_revisions(cases: list[RevisionCase], sums: list[RevisionSummary]) -> 
     return lines + [""]
 
 
-def render_chats(scenarios: list[Scenario], sums: list[ChatSummary]) -> list[str]:
+DEVELOPMENT = (
+    "The agent was improved while watching these {n} conversations, so this is a "
+    "development score: people it has never met would likely do somewhat worse."
+)
+HELD_OUT = (
+    "These {n} people were written after the agent was finished, and each conversation "
+    "was run once: nothing in the agent was changed after seeing them. This is the score "
+    "to quote."
+)
+
+
+def render_chats(
+    scenarios: list[Scenario],
+    sums: list[ChatSummary],
+    title: str = "Conversations",
+    source: str = "eval/conversations.jsonl",
+    note: str = DEVELOPMENT,
+) -> list[str]:
     vague = sum(s.vague for s in scenarios)
     lines = [
-        "## Conversations",
+        f"## {title}",
         "",
-        f"{len(scenarios)} people in `eval/conversations.jsonl` ({vague} with a vague opening), "
+        f"{len(scenarios)} people in `{source}` ({vague} with a vague opening), "
         "each with a song in mind that code can check (genre, mode, key, tempo, melody, "
         "instruments, the intro, length). A model plays the person: it says the opening, "
         "then, each turn, asks for what is still wrong in its own words, or answers the "
         "agent's question. A conversation **gets there** when everything is right, within "
         "8 turns. A question is needless when the opening already said enough; a "
-        "regression is something right going wrong in a later turn. The agent was "
-        "improved while watching these 12 conversations, so this is a development score: "
-        "people it has never met would likely do somewhat worse.",
+        "regression is something right going wrong in a later turn. "
+        + note.format(n=len(scenarios)),
         "",
     ]
     lines += _table(
@@ -274,6 +290,7 @@ def write_report(
     seed: int = 7,
     revision_cases: list[RevisionCase] | None = None,
     scenarios: list[Scenario] | None = None,
+    held_out: list[Scenario] | None = None,
 ) -> list[Summary]:
     sums = summaries(cases, results_dir, seed)
     text = render(cases, sums)
@@ -286,6 +303,13 @@ def write_report(
         chats = chat_summaries(scenarios, Path(results_dir) / "chats")
         if chats:
             extra += render_chats(scenarios, chats)
+    if held_out:
+        chats = chat_summaries(held_out, Path(results_dir) / "chats_heldout")
+        if chats:
+            extra += render_chats(
+                held_out, chats, "Conversations, held out",
+                "eval/conversations_heldout.jsonl", HELD_OUT,
+            )  # fmt: skip
     if extra:
         # These go before the method notes, after the planner's misses.
         head, _, tail = text.partition("## How it is measured")

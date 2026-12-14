@@ -148,6 +148,29 @@ a well-formed plan; the rest are the verifiers' rules.
 - house-c03, “house in C minor, 124 BPM, piano chords”: got there in 2 turn(s)
 - house-c04, “make a beat”: still wrong after 8 turns: genre, tempo, melody
 
+## Conversations, held out
+
+12 people in `eval/conversations_heldout.jsonl` (2 with a vague opening), each with a song in mind that code can check (genre, mode, key, tempo, melody, instruments, the intro, length). A model plays the person: it says the opening, then, each turn, asks for what is still wrong in its own words, or answers the agent's question. A conversation **gets there** when everything is right, within 8 turns. A question is needless when the opening already said enough; a regression is something right going wrong in a later turn. These 12 people were written after the agent was finished, and each conversation was run once: nothing in the agent was changed after seeing them. This is the score to quote.
+
+|  | Conversations | **Got there** | Turns, when it did | Right at the end | Questions (needless) | Failed changes | Regressions | Median s per turn |
+|---|---|---|---|---|---|---|---|---|
+| `ollama_qwen3.5_9b` | 12/12 | **75%** | 3.3 | 95% | 3 (1) | 20 | 1 | 48 |
+
+### Each conversation, `ollama_qwen3.5_9b`
+
+- lofi-h01, “something slow and soft for falling asleep”: got there in 4 turn(s)
+- lofi-h02, “a lofi loop in E minor around 80 bpm that I can jam guitar over. No melody please, I'll play the lead.”: got there in 2 turn(s)
+- lofi-h03, “vibes”: got there in 7 turn(s)
+- lofi-h04, “Could you make some relaxed background music for my coffee shop? Warm and cozy.”: got there in 8 turn(s)
+- pop-h01, “I need a romantic, slow song for a couple's first dance.”: still wrong after 8 turns: chord sound
+- pop-h02, “short catchy intro music for my youtube channel, energetic”: got there in 2 turn(s)
+- pop-h03, “Pop ballad in D major, 90 BPM, piano chords, with a singing melody on flute.”: got there in 1 turn(s)
+- pop-h04, “a happy pop song with a trumpet melody”: still wrong after 8 turns: melody
+- house-h01, “a high energy track for running”: got there in 1 turn(s)
+- house-h02, “house track in G minor at 122 BPM, organ chords, drums out of the intro”: still wrong after 8 turns: chord sound
+- house-h03, “something like the dance music from the 90s, with those big piano chords”: got there in 2 turn(s)
+- house-h04, “can you help me make music?”: got there in 3 turn(s)
+
 ## How it is measured
 
 - **Success**: the plan passes every rule *and* has the genre, key, mode, tempo and length the prompt asked for (key by pitch, length within 10% or 4 bars), *and* breaks, and declares, every rule the prompt asked to break. Expectations are written by hand in `eval/prompts.jsonl`, not read by the planner's own request reader.

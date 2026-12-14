@@ -9,8 +9,8 @@ session server.
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
 rules), Studio (backends, session editing, MCP server), Brain (planner, reviser, and an
 eval of each against a no-LLM baseline), web player, musicality and chat agent blocks
-done. The agent got 10 of 12 simulated people to their song (a development score: it
-was tuned on those 12). Next, a held-out set of people it has never met.
+done. The agent got 9 of 12 held-out simulated people to their song, run once with no
+changes after (10 of 12 on the 12 it was tuned on).
 
 ## Setup
 
@@ -156,7 +156,10 @@ every check, stays inside those paths and does what was asked. `eval/conversatio
 holds 12 people, each with a song in mind that code can check; a model plays each one
 and talks to the chat agent until the song is right or 8 turns pass, and code scores
 whether it got there, in how many turns, and the needless questions, failed changes and
-regressions on the way. Results are in [eval/RESULTS.md](eval/RESULTS.md).
+regressions on the way. The agent was tuned while watching those 12, so
+`eval/conversations_heldout.jsonl` holds 12 more, written once the agent was finished
+and run once, with no changes after: that is the score to quote. Results are in
+[eval/RESULTS.md](eval/RESULTS.md).
 
 ```sh
 uv run staccato eval baseline         # the no-LLM template baseline, in seconds
@@ -164,6 +167,7 @@ uv run staccato eval run              # the model in config.yaml; resumes if sto
 uv run staccato eval run --model ollama/gemma4:e4b --genre pop --limit 5
 uv run staccato eval revisions        # the reviser on 21 changes to the example plans
 uv run staccato eval chats            # 12 simulated people talk to the chat agent
+uv run staccato eval chats --heldout  # 12 held-out people, run once to measure
 uv run staccato eval report           # rewrite eval/RESULTS.md from eval/results/
 ```
 

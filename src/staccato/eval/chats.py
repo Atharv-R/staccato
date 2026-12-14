@@ -58,7 +58,7 @@ class Target(Strict):
 
 
 class Scenario(Strict):
-    id: str = Field(pattern=r"^[a-z]+-c\d{2}$")
+    id: str = Field(pattern=r"^[a-z]+-[ch]\d{2}$")  # c: development, h: held out
     persona: str
     opening: str = Field(min_length=1)
     vague: bool = Field(description="The opening gives too little to go on: a question is fair")
