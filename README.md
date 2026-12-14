@@ -116,6 +116,14 @@ uv run staccato eval revisions        # the reviser on 21 changes to the example
 uv run staccato eval report           # rewrite eval/RESULTS.md from eval/results/
 ```
 
+Rules say a melody is correct, not that it is good, so melodies get a listening test too.
+`uv run staccato eval listen` renders each song from a run twice, once with the model's
+written tunes and once with the code's developed motif, and writes a page that plays the
+pairs in random order and reveals which was which only at the end. On 14 songs (one
+listener, the author), the model's tunes were preferred 13 times and the code's melody
+once (a sign test gives p ≈ 0.002). With tunes, 14 of the same 15 prompts pass every
+check, against 15 of 16 without; each song takes about twice as long to plan.
+
 ## The web player
 
 `staccato gallery` builds a static site in `site/` from the page files in `web/` and the

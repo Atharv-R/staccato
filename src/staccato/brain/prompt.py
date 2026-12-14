@@ -33,6 +33,8 @@ or divide it exactly (the progression then repeats). Define each section once, a
 repeat it by listing its name again in `form` (intro, verse, chorus, verse, chorus):
 never make copies such as verse_2. Play every section you define, and define every
 section you play. Pattern names must come from the genre's menu.
+In a tune, write scale degrees (1-7), never note names, and count every bar as you
+write it: its beats must add up to exactly 4 (1.5 + 0.5 + 1 + 1 = 4).
 If you break a style rule on purpose (a chord outside the key, an open ending), add a
 deviation saying where and why. Fill in `request` with what the person asked for.
 

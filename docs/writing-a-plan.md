@@ -119,7 +119,10 @@ it instead of the motif:
 - Each note is `degree:beats`. Degrees 1 to 7 are in the melody's home octave; `'` after
   a degree is an octave up (`1'`), `,` an octave down (`5,`). `b` or `#` before it moves
   it a half step (`b7`). `r` is a rest. Beats go from 0.25 to 4.
-- Bars are split by `|` and each adds up to exactly 4 beats.
+- Write scale degrees, never note names: in D minor, D is `1` and C is `7`.
+- Bars are split by `|` and each adds up to exactly 4 beats. Count each bar as you
+  write it: `5:1.5 3:0.5 1:1 3:1` is 1.5 + 0.5 + 1 + 1 = 4. A bar that comes up short
+  gets its last note held longer; one that runs over is cut.
 - The tune repeats to fill its section: 2 or 4 bars is usual, and the section's bars
   must be a whole number of tune lengths (a 4-bar tune in an 8-bar section plays twice).
 - Write one for every section where the melody plays; a section that mutes the melody

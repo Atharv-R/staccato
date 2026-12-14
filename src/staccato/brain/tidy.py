@@ -8,9 +8,14 @@ them and the model keeps its music:
   names (verse, verse_2) and `form` plays them in the order they were written
 - chords that do not fit their section: the section gets the nearest number of bars
   the chords fit
-- a tune whose bars do not add up to 4 beats: a short bar is padded with a rest, a
-  long one trimmed from its end; a tune that does not fit its section is cut to the
-  longest length that does
+- a tune with typos: degree 8 for the octave above (8:1 is 1':1), octave marks after
+  the colon (6:,1 is 6,:1), a chord numeral for a degree (i:2 is 1:2), a note with
+  no length (3:0) dropped
+- a tune written with note names (c:1, F#:0.5) instead of scale degrees: each name
+  becomes its degree in the plan's key
+- a tune whose bars do not add up to 4 beats: a short bar holds its last note longer
+  (or rests, if it ends on a rest), a long one is trimmed from its end; a tune that
+  does not fit its section is cut to the longest length that does
 - a song longer or shorter than the person asked for: `form` drops repeated middle
   sections, or repeats middle sections before the ending, until the length is close
   enough. The intro and the ending stay where the model put them.
@@ -20,10 +25,13 @@ here, not a validated plan, so anything unexpected is left alone for the schema 
 report.
 """
 
+import re
 from collections import Counter
 
 from staccato.schema.tune import BEATS_PER_BAR as TUNE_BAR
+from staccato.schema.tune import TOKEN as TUNE_TOKEN
 from staccato.schema.tune import TuneError, TuneNote, format_note, parse_note, split_bars
+from staccato.theory import pitch_class, scale_pitch_classes
 from staccato.verify.hard import length_tolerance
 
 BEATS_PER_BAR = 4
@@ -104,11 +112,79 @@ def fit_bars_to_chords(data: dict) -> list[str]:
     return fixes
 
 
+# A note name where a degree belongs: "c:1", "F#:0.5", "Bb4:2", "4c:1". A digit next
+# to the letter reads as an octave number, which a degree does not need: it is dropped.
+NOTE_NAME = re.compile(r"^\d?([A-Ga-g])([b#]?)\d?([',]*):(\d+(?:\.\d+)?)$")
+
+
+def _degree_for(name: str, key: str, mode: str) -> tuple[str, int] | None:
+    """A note name as (accidental, degree) in the key: C in D minor -> ("", 7),
+    C# in D minor -> ("#", 7). None if the name is no note."""
+    try:
+        pc, scale = pitch_class(name), scale_pitch_classes(key, mode)
+    except (ValueError, KeyError):
+        return None
+    if pc in scale:
+        return "", scale.index(pc) + 1
+    options = [("#", (pc - 1) % 12), ("b", (pc + 1) % 12)]
+    if name.endswith("b"):
+        options.reverse()
+    for accidental, natural in options:
+        if natural in scale:
+            return accidental, scale.index(natural) + 1
+    return None
+
+
+# A degree token with a typo: degree 8 or more, marks after the colon, no length.
+TYPO = re.compile(r"^([b#]?)(\d+|[ivIV]+)([',]*):([',]*)(\d+(?:\.\d+)?)?$")
+NUMERALS = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7}
+
+
+def _fix_typos(tune: str) -> tuple[str, list[str]]:
+    """The tune with typos fixed, and what was changed."""
+    out, changed = [], []
+    for token in tune.replace("|", " | ").split():
+        match = None if token == "|" else TYPO.match(token)
+        if match:
+            accidental, degree, before, after, beats = match.groups()
+            degree = int(degree) if degree.isdigit() else NUMERALS.get(degree.lower(), 0)
+            marks = before + after
+            while degree > 7:
+                degree, marks = degree - 7, marks + "'"
+            if degree >= 1 and (not beats or float(beats) == 0):
+                changed.append(f"dropped {token}, which has no length")
+                continue
+            new = f"{accidental}{degree}{marks}:{beats}"
+            if new != token and degree >= 1 and TUNE_TOKEN.match(new):
+                changed.append(f"wrote {token} as {new}")
+                token = new
+        out.append(token)
+    return (" ".join(out) if changed else tune), changed
+
+
+def _names_to_degrees(tune: str, key: str, mode: str) -> tuple[str, list[str]]:
+    """The tune with any note names written as degrees, and what was changed."""
+    out, changed = [], []
+    for token in tune.replace("|", " | ").split():
+        match = None if token == "|" or TUNE_TOKEN.match(token) else NOTE_NAME.match(token)
+        found = match and _degree_for(match[1].upper() + match[2], key, mode)
+        if found:
+            accidental, degree = found
+            new = f"{accidental}{degree}{match[3]}:{match[4]}"
+            changed.append(f"{token} as {new}")
+            token = new
+        out.append(token)
+    return (" ".join(out) if changed else tune), changed
+
+
 def _fit_bar(notes: list[TuneNote]) -> list[TuneNote]:
-    """The bar padded with a rest, or trimmed from its end, to exactly 4 beats."""
+    """The bar made exactly 4 beats: a short one holds its last note longer (or adds a
+    rest, if it ends on one), a long one is trimmed from its end."""
     total = sum(n.beats for n in notes)
     if total < TUNE_BAR:
-        return [*notes, TuneNote(None, 0, 0, TUNE_BAR - total)]
+        last = notes[-1]
+        held = TuneNote(last.degree, last.accidental, last.octave, last.beats + TUNE_BAR - total)
+        return [*notes[:-1], held]
     fitted, used = [], 0.0
     for n in notes:
         room = TUNE_BAR - used
@@ -121,9 +197,20 @@ def _fit_bar(notes: list[TuneNote]) -> list[TuneNote]:
 
 def fit_tunes(data: dict) -> list[str]:
     fixes: list[str] = []
+    key, mode = data.get("key"), data.get("mode")
     for s in data.get("sections") or []:
         if not isinstance(s, dict) or not isinstance(s.get("tune"), str):
             continue
+        s["tune"], changed = _fix_typos(s["tune"])
+        if changed:
+            fixes.append(f"section '{s.get('name')}': tune typos: {', '.join(changed)}")
+        if isinstance(key, str) and isinstance(mode, str):
+            s["tune"], changed = _names_to_degrees(s["tune"], key, mode)
+            if changed:
+                fixes.append(
+                    f"section '{s.get('name')}': the tune used note names, not scale degrees; "
+                    f"wrote {', '.join(changed)}"
+                )
         try:
             bars = [[parse_note(t) for t in tokens] for tokens in split_bars(s["tune"])]
         except TuneError:
@@ -135,7 +222,12 @@ def fit_tunes(data: dict) -> list[str]:
             total = sum(n.beats for n in notes)
             if abs(total - TUNE_BAR) > 1e-9:
                 bars[i] = _fit_bar(notes)
-                how = "padded it with a rest" if total < TUNE_BAR else "trimmed its end"
+                if total > TUNE_BAR:
+                    how = "trimmed its end"
+                elif notes[-1].degree is None:
+                    how = "made its last rest longer"
+                else:
+                    how = "held its last note longer"
                 fixes.append(
                     f"section '{name}': tune bar {i + 1} added up to {total:g} beats; {how}"
                 )

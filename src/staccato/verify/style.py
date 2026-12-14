@@ -6,11 +6,12 @@ request's waived rules.
 """
 
 import re
+from dataclasses import replace
 
 from staccato.genres import load_genre
 from staccato.schema import ProducerNote, SongPlan
 from staccato.schema.models import ROMAN_PATTERN, PatchOp
-from staccato.schema.tune import parse_tune
+from staccato.schema.tune import MAX_OCTAVES, format_note, parse_tune
 from staccato.theory import (
     chord_tones,
     degree_midi,
@@ -185,31 +186,45 @@ def _motif_pitches(plan: SongPlan, tune, octaves: list[int]) -> list[tuple[int, 
     return out
 
 
-def _leaps(plan: SongPlan, tune, octaves: list[int]) -> list[tuple[int, int, int]]:
+def _leaps(
+    plan: SongPlan, tune, octaves: list[int], wrap: bool = True
+) -> list[tuple[int, int, int]]:
     """(from index, to index, semitones) for each leap that is too far, including the
-    jump from the tune's last note back to its first, as it repeats."""
+    jump from the tune's last note back to its first, as it repeats (if `wrap`)."""
     notes = _motif_pitches(plan, tune, octaves)
     pairs = list(zip(notes, notes[1:], strict=False))
-    if len(notes) > 2:
+    if wrap and len(notes) > 2:
         pairs.append((notes[-1], notes[0]))
     return [(a, b, abs(q - p)) for (a, p), (b, q) in pairs if leap_too_far(abs(q - p))]
 
 
-def _octave_fix(plan: SongPlan, tune, octaves: list[int], a: int, b: int) -> tuple[int, int] | None:
-    """Move one of the two notes an octave toward the other, if that removes the leap
-    without making others. Returns (index, new octave)."""
-    before = len(_leaps(plan, tune, octaves))
+def _octave_fix(
+    plan: SongPlan, tune, octaves: list[int], a: int, b: int, limit: int = 1, wrap: bool = True
+) -> tuple[list[int], int] | None:
+    """Notes to move by octaves so the leap from note a to note b goes away without
+    making others: one of the two notes, or else a run of notes starting at b or ending
+    at a (a phrase written in the wrong octave, like "1 7 6 5" for a line that steps
+    down below the tonic). The shortest run wins; one octave is tried before two.
+    Returns (indices, octaves to add to each)."""
+    before = len(_leaps(plan, tune, octaves, wrap))
     pitch = dict(_motif_pitches(plan, tune, octaves))
-    wrap = b < a  # last note back to the first: prefer moving the last
-    for index, other in ((a, b), (b, a)) if wrap else ((b, a), (a, b)):
-        direction = 1 if pitch[other] > pitch[index] else -1
-        new = octaves[index] + direction
-        if not -1 <= new <= 1:
-            continue
-        trial = octaves[:index] + [new] + octaves[index + 1 :]
-        if not any((x, y) in {(a, b), (b, a)} for x, y, _ in _leaps(plan, tune, trial)):
-            if len(_leaps(plan, tune, trial)) < before:
-                return index, new
+    back = b < a  # last note back to the first: prefer moving the last
+    forward = [range(b, k + 1) for k in range(b, a if back else len(tune))]
+    backward = [range(j, a + 1) for j in range(a, b if back else -1, -1)]
+    runs = sorted(backward + forward if back else forward + backward, key=len)
+    for size in (1, 2):
+        for run in runs:
+            moved, other = (b, a) if b in run else (a, b)
+            shift = size if pitch[other] > pitch[moved] else -size
+            indices = [i for i in run if tune[i].degree is not None]
+            trial = list(octaves)
+            for i in indices:
+                trial[i] += shift
+            if any(abs(trial[i]) > limit for i in indices):
+                continue
+            after = _leaps(plan, tune, trial, wrap)
+            if not any({x, y} == {a, b} for x, y, _ in after) and len(after) < before:
+                return indices, shift
     return None
 
 
@@ -230,11 +245,23 @@ def melody_leap(plan: SongPlan) -> list[Issue]:
             fix = None
             move = _octave_fix(plan, tune, octaves, a, b)
             if move:
-                index, new = move
-                path = f"/parts/melody/{field}/{index}/octave"
+                indices, shift = move
+                lo, hi = indices[0], indices[-1]
+                if len(indices) == 1:
+                    note = f"move {field} note {lo + 1} to octave {octaves[lo] + shift}"
+                else:
+                    way = f"{abs(shift)} octave(s) {'up' if shift > 0 else 'down'}"
+                    note = f"move {field} notes {lo + 1} to {hi + 1} {way}"
                 fix = ProducerNote(
-                    message=f"move {field} note {index + 1} to octave {new}",
-                    patch=[PatchOp(op="replace", path=path, value=new)],
+                    message=note,
+                    patch=[
+                        PatchOp(
+                            op="replace",
+                            path=f"/parts/melody/{field}/{i}/octave",
+                            value=octaves[i] + shift,
+                        )
+                        for i in indices
+                    ],
                 )
             issues.append(
                 Issue(
@@ -254,38 +281,70 @@ def melody_leap(plan: SongPlan) -> list[Issue]:
 
 def _tune_leaps(plan: SongPlan) -> list[Issue]:
     """Leaps inside each section's tune, and from its end back to its start when it
-    repeats. One issue per section: the first leap, with where it is."""
+    repeats. One issue per section: the first leap, with the exact note to change."""
     issues = []
-    for section in plan.sections:
+    for si, section in enumerate(plan.sections):
         if not section.tune or "melody" in section.mute:
             continue
-        notes = [
-            (bar, degree_midi(plan.key, plan.mode, n.degree, n.octave, n.accidental))
-            for bar, notes_in_bar in enumerate(parse_tune(section.tune), start=1)
-            for n in notes_in_bar
-            if n.degree is not None
-        ]
-        pairs = list(zip(notes, notes[1:], strict=False))
-        repeats = len(parse_tune(section.tune)) < section.bars
-        if repeats and len(notes) > 2:
-            pairs.append((notes[-1], notes[0]))
-        for (bar_a, a), (bar_b, b) in pairs:
-            if not leap_too_far(abs(b - a)):
-                continue
-            back = " (as the tune repeats)" if bar_b < bar_a else ""
-            issues.append(
-                Issue(
-                    rule="melody_leap",
-                    tier="style",
-                    where=f"sections.{section.name}.tune, bar {bar_b}",
-                    message=(
-                        f"the tune leaps {abs(b - a)} semitones from {midi_name(a)} to "
-                        f"{midi_name(b)}{back}; sevenths and leaps over an octave are hard "
-                        "to sing. Move one of the notes an octave (' or ,) or pick a nearer one"
-                    ),
-                    section=section.name,
-                    part="melody",
-                )
+        bars = parse_tune(section.tune)
+        where = [(bar, pos) for bar, notes in enumerate(bars, 1) for pos, _ in enumerate(notes, 1)]
+        tune = [n for notes in bars for n in notes]
+        octaves = [n.octave for n in tune]
+        wrap = len(bars) < section.bars
+        leaps = _leaps(plan, tune, octaves, wrap)
+        if not leaps:
+            continue
+        a, b, semitones = leaps[0]
+        pitch = dict(_motif_pitches(plan, tune, octaves))
+        back = " (as the tune repeats)" if b < a else ""
+        message = (
+            f"the tune leaps {semitones} semitones from {midi_name(pitch[a])} to "
+            f"{midi_name(pitch[b])}{back}; sevenths and leaps over an octave are hard to sing"
+        )
+        fix = None
+        move = _octave_fix(plan, tune, octaves, a, b, limit=MAX_OCTAVES, wrap=wrap)
+        if move:
+            indices, shift = move
+            notes = [
+                replace(n, octave=n.octave + shift) if i in indices else n
+                for i, n in enumerate(tune)
+            ]
+            fixed, i = [], 0
+            for bar in bars:
+                fixed.append(" ".join(format_note(n) for n in notes[i : i + len(bar)]))
+                i += len(bar)
+            way = ("an octave" if abs(shift) == 1 else "two octaves") + (
+                " higher" if shift > 0 else " lower"
             )
-            break
+            (bar, pos), (last_bar, last_pos) = where[indices[0]], where[indices[-1]]
+            if len(indices) == 1:
+                change = (
+                    f"in bar {bar}, change note {pos} from {format_note(tune[indices[0]])} to "
+                    f"{format_note(notes[indices[0]])} ({way})"
+                )
+            else:
+                rewritten = "; ".join(
+                    f"bar {k} becomes {fixed[k - 1]}" for k in range(bar, last_bar + 1)
+                )
+                change = (
+                    f"play bar {bar} note {pos} to bar {last_bar} note {last_pos} {way}: "
+                    f"{rewritten}"
+                )
+            fix = ProducerNote(
+                message=change,
+                patch=[PatchOp(op="replace", path=f"/sections/{si}/tune", value=" | ".join(fixed))],
+            )
+        else:
+            message += ". Move one of the notes an octave (' or ,) or pick a nearer one"
+        issues.append(
+            Issue(
+                rule="melody_leap",
+                tier="style",
+                where=f"sections.{section.name}.tune, bar {where[b][0]}",
+                message=message,
+                fix=fix,
+                section=section.name,
+                part="melody",
+            )
+        )
     return issues
