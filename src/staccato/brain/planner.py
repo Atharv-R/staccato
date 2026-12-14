@@ -25,8 +25,8 @@ from staccato.brain.prompt import (
     schema_problems,
     system_prompt,
 )
-from staccato.brain.request import explicit_asks
-from staccato.brain.tidy import tidy
+from staccato.brain.request import explicit_asks, wants_melody
+from staccato.brain.tidy import drop_melody, tidy
 from staccato.config import Settings
 from staccato.log import RunRecord, append_run, cost_usd, timed
 from staccato.schema import SongPlan
@@ -78,7 +78,8 @@ def check_reply(text: str, request: str, asks: dict, seed: int) -> Attempt:
     # What the person said outright is fixed, however the model filled in `request`.
     given = data.get("request") if isinstance(data.get("request"), dict) else {}
     data["request"] = {**given, **asks, "text": request}
-    fixes = tidy(data)
+    fixes = drop_melody(data) if asks.get("melody") is False else []
+    fixes += tidy(data)
     tidied = json.dumps(data, ensure_ascii=False) if fixes else None
 
     try:
@@ -120,10 +121,11 @@ def make_plan(
     model = model or model_for(settings)
     record = RunRecord(prompt=request, model=model.name)
     start = time.perf_counter()
-    asks = explicit_asks(request)
+    # A melody is opt-in, decided by code from the words, like the tempo or key.
+    asks = {**explicit_asks(request), "melody": wants_melody(request)}
     messages = [
-        {"role": "system", "content": system_prompt(asks.get("genre"))},
-        {"role": "user", "content": request_message(request)},
+        {"role": "system", "content": system_prompt(asks.get("genre"), asks["melody"])},
+        {"role": "user", "content": request_message(request, asks["melody"])},
     ]
     schema = SongPlan.model_json_schema()
     best: Attempt | None = None

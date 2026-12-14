@@ -72,6 +72,11 @@ class Request(Strict):
     bpm: int | None = Field(None, ge=40, le=200)
     length_bars: int | None = Field(None, ge=4, le=256)
     mood: list[str] = []
+    melody: bool = Field(
+        False,
+        description="The person asked for a melody (a lead, hook or topline). Without one, "
+        "the song is a beat: drums, bass and chords",
+    )
     waived_rules: list[StyleRule] = Field(
         [], description="Style rules the request explicitly asks to break"
     )

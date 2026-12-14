@@ -28,7 +28,7 @@ drum patterns, bass patterns) are in `src/staccato/genres/*.yaml`.
 | `bpm` | Tempo; stay inside the genre's `bpm_range` | `80` |
 | `sections` | Each section written once (see below) | |
 | `form` | The order sections play in; names can repeat | `["intro", "a", "a", "outro"]` |
-| `parts` | `drums`, `bass`, `chords`, `melody`; leave one out to drop it | |
+| `parts` | `drums`, `bass`, `chords`, `melody`; leave one out to drop it. The planner writes a melody only when the request asks for one | |
 | `deviations` | Rules you break on purpose, with the reason | |
 | `producer_notes` | Suggestions, each with a patch (leave empty in hand-written plans) | `[]` |
 

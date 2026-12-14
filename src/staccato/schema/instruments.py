@@ -53,12 +53,12 @@ GM_DRUM_KITS: dict[str, int] = {
     "brush": 40,
 }
 
-# General MIDI percussion: on the drum channel, the pitch picks the drum.
+# General MIDI percussion: on the drum channel, the pitch picks the drum. No clap: the
+# SoundFont's clap sounds amateurish, so 2 and 4 are always a snare.
 DRUM_SOUNDS: dict[str, int] = {
     "kick": 36,
     "rim": 37,
     "snare": 38,
-    "clap": 39,
     "closed_hat": 42,
     "open_hat": 46,
     "floor_tom": 43,

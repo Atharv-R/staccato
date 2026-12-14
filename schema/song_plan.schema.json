@@ -664,6 +664,12 @@
           "title": "Mood",
           "type": "array"
         },
+        "melody": {
+          "default": false,
+          "description": "The person asked for a melody (a lead, hook or topline). Without one, the song is a beat: drums, bass and chords",
+          "title": "Melody",
+          "type": "boolean"
+        },
         "waived_rules": {
           "default": [],
           "description": "Style rules the request explicitly asks to break",

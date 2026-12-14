@@ -222,3 +222,34 @@ def test_the_newest_words_win_and_undo_restores(studio):
     assert revised.rebuilt == []  # tempo changes no notes
     assert studio.undo(song.id) == "revision of /bpm"
     assert studio.song(song.id).plan.bpm == 80
+
+
+def test_dropping_a_melody_that_was_asked_for_updates_the_request():
+    from staccato.schema import load_plan
+    from staccato.schema.models import PatchOp
+    from staccato.studio.studio import revise_plan
+    from staccato.verify import verify
+
+    good = Path(__file__).parent.parent / "examples" / "plans" / "good"
+    plan = load_plan(good / "pop_c_major_bright_lights.json")
+    plan = plan.model_copy(update={"request": plan.request.model_copy(update={"melody": True})})
+    assert any(s.tune for s in plan.sections) and any("melody" in s.mute for s in plan.sections)
+    # One op: the tunes, mutes and melody overrides go with it.
+    new = revise_plan(plan, [PatchOp(op="remove", path="/parts/melody")], "/parts/melody")
+    assert new.parts.melody is None and not new.request.melody
+    assert all(s.tune is None and "melody" not in s.mute for s in new.sections)
+    assert not [i for i in verify(new).errors if i.rule == "request_honoured"]
+
+
+def test_adding_a_melody_may_write_tunes_in_the_sections():
+    from staccato.schema import load_plan
+    from staccato.schema.models import PatchOp
+    from staccato.studio.studio import revise_plan
+
+    good = Path(__file__).parent.parent / "examples" / "plans" / "good"
+    plan = load_plan(good / "house_a_minor_after_hours.json")  # no melody
+    melody = {"instrument": "square_lead", "motif": [{"degree": 1, "beats": 2}] * 2}
+    ops = [PatchOp(op="replace", path="/parts/melody", value=melody)]
+    ops += [PatchOp(op="add", path="/sections/1/tune", value="1:2 3:2 | 5:4")]
+    new = revise_plan(plan, ops, "/parts/melody")
+    assert new.parts.melody is not None and new.sections[1].tune == "1:2 3:2 | 5:4"

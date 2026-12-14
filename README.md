@@ -46,10 +46,13 @@ Every part of Staccato works from one document, the song plan: key, tempo, secti
 chords as Roman numerals, a groove and instrument for each part, the melody, and any
 rules broken on purpose. See `docs/writing-a-plan.md`.
 
-The model writes each section's melody out note by note, in a compact notation (scale
-degree and beats, bars split by `|`: `"3:1 5:1 6:2 | 5:3 r:1"`), so a chorus gets a tune
-of its own and any note can be changed later by asking. Code checks it (each bar adds up,
-no unsingable leaps) and fixes the arithmetic; a section without a tune plays the plan's
+A melody is opt-in. Many people want just the beat, so a song is drums, bass and chords
+unless the request asks for a melody (a melody, a hook, a lead, a topline, something to
+sing along to); "add a melody" later works too. When there is one, the model writes
+each section's melody out note by note, in a compact notation (scale degree and beats,
+bars split by `|`: `"3:1 5:1 6:2 | 5:3 r:1"`), so a chorus gets a tune of its own and
+any note can be changed later by asking. Code checks it (each bar adds up, no
+unsingable leaps) and fixes the arithmetic; a section without a tune plays the plan's
 short motif, developed.
 
 Code turns the plan into notes, and arranges it the way a producer would: each section's

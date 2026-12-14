@@ -31,7 +31,8 @@ def length_tolerance(bars: int) -> int:
 
 
 def request_honoured(plan: SongPlan) -> list[Issue]:
-    """Everything the request pinned down (genre, key, mode, tempo, length) is in the plan."""
+    """Everything the request pinned down (genre, key, mode, tempo, length, a melody) is
+    in the plan."""
     req = plan.request
     issues: list[Issue] = []
 
@@ -64,6 +65,13 @@ def request_honoured(plan: SongPlan) -> list[Issue]:
             "bpm",
             f"the request asks for {req.bpm} BPM, the plan uses {plan.bpm}",
             _replace("/bpm", req.bpm, f"set the tempo to {req.bpm} BPM"),
+        )
+
+    if req.melody and plan.parts.melody is None:
+        problem(
+            "parts.melody",
+            "the request asks for a melody; write parts.melody and a tune for each section "
+            "where it plays",
         )
 
     if req.length_bars is not None:

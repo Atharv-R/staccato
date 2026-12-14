@@ -9,14 +9,16 @@ from staccato.brain import planner
 from staccato.brain.llm import Completion, OpenAICompatible, read_env_file
 from staccato.brain.planner import make_plan
 from staccato.brain.prompt import system_prompt
-from staccato.brain.request import explicit_asks
+from staccato.brain.request import explicit_asks, wants_melody
+from staccato.brain.tidy import drop_melody
 from staccato.cli import main
 from staccato.config import Settings
 from staccato.log import read_runs
 
 GOOD = Path(__file__).parent.parent / "examples" / "plans" / "good"
 RAINY = json.loads((GOOD / "lofi_d_minor_rainy_window.json").read_text())
-REQUEST = "lo-fi beat in D minor, 80 BPM, sad but hopeful"
+REQUEST = "lo-fi beat in D minor, 80 BPM, sad but hopeful, with a melody"
+BEAT = "lo-fi beat in D minor, 80 BPM, sad but hopeful"
 
 
 class ScriptedModel:
@@ -68,6 +70,23 @@ def test_explicit_asks(text, asks):
     assert explicit_asks(text) == asks
 
 
+@pytest.mark.parametrize(
+    "text, melody",
+    [
+        (REQUEST, True),
+        (BEAT, False),
+        ("house with a synth lead", True),
+        ("a pop song with a huge singalong chorus", True),
+        ("something hummable, in G major", True),
+        ("a catchy hook over a four on the floor beat", True),
+        ("house in E minor, dark and pulsing", False),  # "pulsing" is not "sing"
+        ("a deep house tune", False),  # a tune here is a track
+    ],
+)
+def test_a_melody_is_only_written_when_asked_for(text, melody):
+    assert wants_melody(text) is melody
+
+
 # --- the prompt ---------------------------------------------------------------------------
 
 
@@ -76,6 +95,13 @@ def test_system_prompt_has_the_menus_and_a_matching_example():
     assert "octave_pump" in prompt and "boom_bap" in prompt  # every genre's menu
     assert '"genre": "house"' in prompt  # the example is a house plan
     assert "Three plans to write" not in prompt  # the guide's homework is left out
+
+
+def test_a_beat_prompt_shows_no_melody():
+    prompt = system_prompt("lofi", melody=False)
+    assert "### Tunes" not in prompt and "### Melody motif" not in prompt
+    assert '"motif"' not in prompt and '"tune"' not in prompt  # the example has none
+    assert "### Tunes" in system_prompt("lofi")
 
 
 # --- the loop ---------------------------------------------------------------------------------
@@ -89,6 +115,23 @@ def test_passes_first_time(settings):
     [run] = read_runs(settings.runs_log)
     assert run.passed and run.model == "fake/scripted" and run.tokens_in == 100
     assert run.issues_by_try == [[]] and "try_1" in run.step_latency_s
+
+
+def test_a_beat_has_its_melody_taken_out(settings):
+    result = make_plan(BEAT, settings, ScriptedModel(plan_text()))
+    assert result.passed and result.plan.parts.melody is None
+    assert not result.plan.request.melody
+    assert all(s.tune is None and "melody" not in s.mute for s in result.plan.sections)
+    assert result.record.code_fixes[0].startswith("try 1: removed the melody")
+
+
+def test_a_melody_that_was_asked_for_must_be_written(settings):
+    beat = json.loads(plan_text())
+    drop_melody(beat)
+    result = make_plan(REQUEST, settings, ScriptedModel(json.dumps(beat), plan_text()))
+    assert result.passed and result.record.retries == 1
+    [problem] = result.record.issues_by_try[0]
+    assert problem["rule"] == "request_honoured" and problem["where"] == "parts.melody"
 
 
 def test_retries_with_the_exact_problems(settings):

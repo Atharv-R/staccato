@@ -16,15 +16,15 @@ typical_progressions:
   - [vi, IV, I, V]
 
 drum_patterns:
-  four_floor: # kick every beat, clap on 2 and 4, off-beat hats
+  four_floor: # kick every beat, snare on 2 and 4, off-beat hats
     steps:
       kick:       "X...X...X...X..."
-      clap:       "....X.......X..."
+      snare:      "....X.......X..."
       closed_hat: "..x...x...x...x."
   four_floor_open: # the same with open hats: bigger, for drops
     steps:
       kick:       "X...X...X...X..."
-      clap:       "....X.......X..."
+      snare:      "....X.......X..."
       open_hat:   "..x...x...x...x."
       shaker:     "x.x.x.x.x.x.x.x."
   minimal: # kick and hats only: for intros and builds

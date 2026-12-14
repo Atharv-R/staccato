@@ -24,7 +24,7 @@ drum_patterns:
   four_floor: # kick on every beat, for dance-pop choruses
     steps:
       kick:       "X...x...X...x..."
-      clap:       "....X.......X..."
+      snare:      "....X.......X..."
       closed_hat: "x.x.x.x.x.x.x.x."
   half_time: # feels half as fast: for verses and bridges
     steps:

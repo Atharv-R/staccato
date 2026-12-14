@@ -9,10 +9,12 @@ The JSON Schema itself is not pasted in: it travels with the request, and the
 provider constrains the reply to it.
 """
 
+import json
 from pathlib import Path
 
 from pydantic import ValidationError
 
+from staccato.brain.tidy import drop_melody
 from staccato.genres import available_genres, load_genre
 from staccato.schema import load_plan
 from staccato.verify import Report
@@ -25,25 +27,31 @@ DEFAULT_EXAMPLE = "lofi_d_minor_rainy_window.json"
 ROLE = """\
 You are Staccato's planner, a music producer who writes song plans. A song plan is
 JSON: key, tempo, sections with chords as Roman numerals, the form, and a part for
-drums, bass, chords and melody. Code turns the plan into MIDI and checks it against
-music theory rules, so the plan must be exact.
+drums, bass and chords, plus a melody when the person asks for one. Code turns the
+plan into MIDI and checks it against music theory rules, so the plan must be exact.
 
 Before you answer, check every section: its chords' beats must add up to bars x 4,
 or divide it exactly (the progression then repeats). Define each section once, and
 repeat it by listing its name again in `form` (intro, verse, chorus, verse, chorus):
 never make copies such as verse_2. Play every section you define, and define every
-section you play. Pattern names must come from the genre's menu.
-In a tune, write scale degrees (1-7), never note names, and count every bar as you
-write it: its beats must add up to exactly 4 (1.5 + 0.5 + 1 + 1 = 4).
+section you play. Pattern names must come from the genre's menu.{tunes}
 If you break a style rule on purpose (a chord outside the key, an open ending), add a
 deviation saying where and why. Fill in `request` with what the person asked for.
 
 Reply with the JSON plan only."""
+TUNES = """
+In a tune, write scale degrees (1-7), never note names, and count every bar as you
+write it: its beats must add up to exactly 4 (1.5 + 0.5 + 1 + 1 = 4)."""
+# The guide's melody sections, left out when the song is a beat.
+MELODY_START, MELODY_END = "### Melody motif", "### Instruments and mix"
 
 
-def _guide() -> str:
+def _guide(melody: bool = True) -> str:
     text = GUIDE.read_text(encoding="utf-8")
-    return text.split("## Three plans to write")[0].strip()  # the rest is homework
+    text = text.split("## Three plans to write")[0].strip()  # the rest is homework
+    if not melody:
+        text = text[: text.index(MELODY_START)] + text[text.index(MELODY_END) :]
+    return text
 
 
 def _genre_menu(name: str) -> str:
@@ -77,17 +85,39 @@ def example_for(genre: str | None) -> Path:
     return EXAMPLES / DEFAULT_EXAMPLE
 
 
-def system_prompt(genre: str | None = None) -> str:
+def _example(genre: str | None, melody: bool) -> str:
+    """The example plan as text; without its melody when the song is to be a beat, so
+    the model does not copy one in."""
+    path = example_for(genre)
+    if melody:
+        return path.read_text(encoding="utf-8")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    drop_melody(data)
+    return json.dumps(data, indent=2, ensure_ascii=False)
+
+
+def system_prompt(genre: str | None = None, melody: bool = True) -> str:
     menus = "\n\n".join(_genre_menu(g) for g in available_genres())
-    example = example_for(genre).read_text(encoding="utf-8")
+    role = ROLE.format(tunes=TUNES if melody else "")
     return (
-        f"{ROLE}\n\n# How to write a plan\n\n{_guide()}\n\n"
-        f"# Genre menus\n\n{menus}\n\n# An example plan\n\n{example}"
+        f"{role}\n\n# How to write a plan\n\n{_guide(melody)}\n\n"
+        f"# Genre menus\n\n{menus}\n\n# An example plan\n\n{_example(genre, melody)}"
     )
 
 
-def request_message(text: str) -> str:
-    return f"Request: {text}"
+def request_message(text: str, melody: bool | None = None) -> str:
+    if melody is None:
+        return f"Request: {text}"
+    if melody:
+        note = (
+            "The person wants a melody: write parts.melody and a tune for each section "
+            "where it plays."
+        )
+    else:
+        note = (
+            "No melody was asked for, so this is a beat: leave out parts.melody and write no tunes."
+        )
+    return f"Request: {text}\n\n{note}"
 
 
 def schema_problems(error: ValidationError) -> list[str]:

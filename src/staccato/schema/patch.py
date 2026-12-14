@@ -6,6 +6,7 @@ patch can never produce a malformed plan.
 """
 
 import copy
+import re
 from typing import Any
 
 from staccato.schema.models import PatchOp, SongPlan
@@ -78,6 +79,13 @@ def apply_patch(plan: SongPlan, ops: list[PatchOp]) -> SongPlan:
 # Declaring a deliberate rule break is not a change to the music, so it is allowed
 # alongside any target (the section it points at must be inside the target).
 ALWAYS_ALLOWED = ("/deviations",)
+# The melody lives in two places: the part, and each section's tune (and its octave,
+# mute and motif-or-hook choice). A revision of /parts/melody may touch all of them, so
+# "add a melody" or "drop the melody" is one change.
+MELODY = "/parts/melody"
+MELODY_IN_SECTIONS = re.compile(
+    r"^/sections/\d+/(tune|mute|overrides/melody|overrides/melody_octave)(/|$)"
+)
 
 
 def inside(path: str, target: str) -> bool:
@@ -109,6 +117,8 @@ def scope_problems(data: dict, ops: list[PatchOp], target: str) -> list[str]:
     for n, op in enumerate(ops, 1):
         if inside(op.path, target) or any(inside(op.path, a) for a in ALWAYS_ALLOWED):
             continue
+        if target.rstrip("/") == MELODY and MELODY_IN_SECTIONS.match(op.path):
+            continue
         problems.append(f"op {n} ({op.op} {op.path}) is outside the target {target}")
     return problems
 
@@ -133,3 +143,28 @@ def changed_paths(old: Any, new: Any, path: str = "") -> list[str]:
             out += changed_paths(a, b, f"{path}/{i}")
         return out
     return [path or "/"]
+
+
+def melody_cleanup(plan: SongPlan, ops: list[PatchOp]) -> list[PatchOp]:
+    """The ops, plus what removing the melody part implies: each section's tune, melody
+    mute, and melody overrides go too, so the plan stays valid. Ops already doing it are
+    kept as they are."""
+    removes = any(
+        op.path.rstrip("/") == MELODY and (op.op == "remove" or op.value is None) for op in ops
+    )
+    if not removes or plan.parts.melody is None:
+        return ops
+    touched = {op.path.rstrip("/") for op in ops}
+    extra = []
+    for i, s in enumerate(plan.sections):
+        here = f"/sections/{i}"
+        if s.tune and f"{here}/tune" not in touched:
+            extra.append(PatchOp(op="remove", path=f"{here}/tune"))
+        if "melody" in s.mute and f"{here}/mute" not in touched:
+            kept = [m for m in s.mute if m != "melody"]
+            extra.append(PatchOp(op="replace", path=f"{here}/mute", value=kept))
+        if s.overrides.melody and f"{here}/overrides/melody" not in touched:
+            extra.append(PatchOp(op="replace", path=f"{here}/overrides/melody", value=None))
+        if s.overrides.melody_octave and f"{here}/overrides/melody_octave" not in touched:
+            extra.append(PatchOp(op="replace", path=f"{here}/overrides/melody_octave", value=0))
+    return ops + extra

@@ -323,3 +323,32 @@ def tidy(data: dict) -> list[str]:
         + fit_tunes(data)
         + fit_form_to_length(data)
     )
+
+
+def drop_melody(data: dict) -> list[str]:
+    """Take the melody out of a plan whose request did not ask for one: the part, every
+    tune, and whatever points at it. Used by the planner only: a revision that adds a
+    melody is a request for one."""
+    parts = data.get("parts")
+    if not isinstance(parts, dict) or parts.get("melody") is None:
+        return []
+    del parts["melody"]
+    for s in data.get("sections") or []:
+        if not isinstance(s, dict):
+            continue
+        s.pop("tune", None)
+        if isinstance(s.get("mute"), list):
+            s["mute"] = [m for m in s["mute"] if m != "melody"]
+        if isinstance(s.get("overrides"), dict):
+            s["overrides"].pop("melody", None)
+            s["overrides"].pop("melody_octave", None)
+    if isinstance(data.get("deviations"), list):
+        data["deviations"] = [
+            d
+            for d in data["deviations"]
+            if not (
+                isinstance(d, dict)
+                and (d.get("part") == "melody" or str(d.get("rule", "")).startswith("melody"))
+            )
+        ]
+    return ["removed the melody: the request did not ask for one, so the song is a beat"]

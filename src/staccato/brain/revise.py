@@ -50,7 +50,8 @@ plan), the JSON Patch `ops` that make the change, and a one-sentence `message`.
 
 Rules:
 - Change only what the request asks for. Every op path must be inside the target. The
-  one exception: add to /deviations to declare a style rule you break on purpose.
+  exceptions: add to /deviations to declare a style rule you break on purpose; and with
+  the target /parts/melody, also write each section's tune, mute and melody overrides.
 - Paths count list items from 0: /sections/2 is the third entry in `sections`. A section
   is defined once and plays every time `form` names it, so changing it changes every
   time it plays.
@@ -70,6 +71,9 @@ Where things live:
   (pattern, instrument, voicing, rhythm, motif, hook (the chorus tune), develop,
   pitch_range, mix)
 - the whole song: /bpm, /key, /mode, /form (the order sections play in)
+- a melody: a song may have none (just the beat). To add one, target /parts/melody:
+  replace /parts/melody (instrument, motif) and add a /sections/N/tune for each section
+  where it plays. To drop it, remove /parts/melody; its tunes go with it.
 
 Typical asks: brighter = melody up an octave, higher energy, brighter chords or
 instrument; bigger = more energy (0.8 or more plays full), a fuller drum pattern, unmute

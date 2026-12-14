@@ -19,7 +19,7 @@ from staccato.config import Settings
 from staccato.realize import realize
 from staccato.schema import Mix, SongPlan, load_plan
 from staccato.schema.models import PatchOp
-from staccato.schema.patch import apply_patch, changed_paths, scope_problems
+from staccato.schema.patch import apply_patch, changed_paths, melody_cleanup, scope_problems
 from staccato.session.model import Clip, Note, Session, Track
 from staccato.studio.backend import Backend, MidiFileBackend
 from staccato.verify import Report, verify
@@ -35,7 +35,8 @@ class Revised:
 
 def follow_request(old: SongPlan, new: SongPlan) -> SongPlan:
     """The person's newest words win: if a revision changes the tempo, key, mode or
-    length the original request pinned, the request now asks for the new value. Without
+    length the original request pinned, or drops the melody it asked for, the request
+    now asks for the new value. Without
     this, "make it faster" would break the request_honoured rule."""
     req = new.request.model_copy()
     for name in ("bpm", "key", "mode", "genre"):
@@ -43,6 +44,7 @@ def follow_request(old: SongPlan, new: SongPlan) -> SongPlan:
             setattr(req, name, getattr(new, name))
     if req.length_bars is not None and new.total_bars != old.total_bars:
         req.length_bars = new.total_bars
+    req.melody = req.melody and new.parts.melody is not None  # "drop the melody"
     return new.model_copy(update={"request": req})
 
 
@@ -70,7 +72,7 @@ def revise_plan(plan: SongPlan, ops: list[PatchOp], target: str) -> SongPlan:
     problems = scope_problems(plan.model_dump(mode="json"), ops, target)
     if problems:
         raise ValueError("; ".join(problems))
-    new = apply_patch(plan, ops)
+    new = apply_patch(plan, melody_cleanup(plan, ops))
     if new == plan:
         raise ValueError("the patch changes nothing")
     return follow_request(plan, new)
