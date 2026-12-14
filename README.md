@@ -7,10 +7,10 @@ checked against music theory and written as multi-track MIDI, through a DAW-neut
 session server.
 
 Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
-rules), Studio (backends, session editing, MCP server) and Brain (planner, reviser, and
-an eval of each against a no-LLM baseline) blocks done. Web player block in progress:
-a gallery that plays songs from the eval runs in the browser, with a piano roll and how
-each song was made, and a local app that makes and changes songs from the browser.
+rules), Studio (backends, session editing, MCP server), Brain (planner, reviser, and an
+eval of each against a no-LLM baseline), web player and musicality blocks done. Chat
+agent block in progress: the conversation itself, in the terminal and the browser;
+next, an eval where a simulated person talks to it.
 
 ## Setup
 
@@ -100,6 +100,50 @@ Only the clips whose notes change are rebuilt: a brighter chorus rebuilds the ch
 clips, and every other clip keeps its notes, including notes edited by hand in the
 Studio.
 
+## The chat agent
+
+The agent is what you talk to. Each message, the model reads the conversation and the
+current song and picks one step, as JSON constrained to a schema: **make** a song (from
+everything you have described that still applies), **change** it (one or more changes,
+each one thing, in your words), **undo**, **ask** one short question with answers to
+click, or **answer** a question about the song or about music. Code carries the step
+out with the planner and reviser, so every song you hear has passed the theory checks.
+
+```sh
+uv run staccato chat                  # in the terminal
+uv run staccato web                   # in the browser, with the player
+```
+
+Real replies from qwen3.5:9b on this computer (two runs, put in one order; times are
+for the whole turn):
+
+```
+you> something chill to study to, kind of rainy
+staccato> Here's "Rainy Study": lo-fi in C minor at 75 BPM, about 2:59 long (intro, a,
+          b, outro), with drums, bass and electric piano chords. There's no melody yet:
+          say "add a melody" if you'd like one. Tell me anything you'd change.   [60 s]
+you> why does it sound kind of sad?
+staccato> It sounds sad because the song is in C minor, a key that often feels
+          melancholy, and it uses lazy drums with no melody to lift the mood. If you
+          want something less sad, you could ask to change the key to a major one or
+          add a happy melody.                                                    [6 s]
+you> make it a little faster and add a soft melody on top
+staccato> Increased the tempo from 75 to 80 BPM to make the track a little faster.
+          Added a soft vibraphone melody with a gentle motif and section-specific
+          tunes to create a cozy rainy atmosphere.                              [51 s]
+you> hmm, go back, I liked it before
+staccato> Back to the version before: "Rainy Study", 75 BPM.                    [1 s]
+```
+
+A small local model cannot be trusted to call tools in a loop, so it picks one step and
+code runs it: the constrained choice is the tool call. Code also keeps it on the rails:
+nothing to change before a song exists, never two questions in a row, and a fallback if
+the reply cannot be read. A message asking for two things is split into two changes
+(the reviser makes one at a time), and undo takes back everything one message changed.
+The reply after a song is made or changed is written by code from what actually
+happened, so it never claims a change that failed. A song is a beat unless you ask for
+a melody; you can add one later.
+
 ## The eval
 
 `eval/prompts.jsonl` holds 99 prompts, 33 per genre: 60 easy ones that state the genre,
@@ -149,20 +193,25 @@ The audio needs FluidSynth and macOS, so the site is built locally rather than i
 one, so old audio never piles up in the repository; your branch and files are not
 touched. Turn on GitHub Pages once: Settings, Pages, deploy from the `gh-pages` branch.
 
-`staccato web` serves the same page from a small FastAPI app on this computer only, and
-adds two boxes: make a song from a sentence, and change the song on screen. The page
-follows each try as it happens (server-sent events), then plays the result; songs made
-there are saved in `out/web/`. The API is documented at http://127.0.0.1:8000/docs:
+`staccato web` serves the same page from a small FastAPI app on this computer only, with
+a chat above the player: talk to the agent there, and each song it makes or changes
+opens in the player. Click a song in the list first to talk about that one instead. The
+chat follows each step as it happens (server-sent events); songs made there are saved
+in `out/web/`, chats in `out/chats/`. The API is documented at
+http://127.0.0.1:8000/docs:
 
 | Endpoint | Does |
 |---|---|
-| `POST /api/songs` | make a song from `{"text": ...}`; returns a job |
+| `POST /api/chats` | start a chat with the agent |
+| `POST /api/chats/{id}/messages` | say `{"text": ...}` (about `"song"`, if given); returns a job |
+| `GET /api/chats/{id}` | the chat: its messages and the songs it worked on |
+| `POST /api/songs` | make a song from `{"text": ...}` directly; returns a job |
 | `POST /api/songs/{id}/revisions` | change a song as `{"text": ...}` asks; returns a job |
-| `GET /api/jobs/{id}` | the job's progress, then the song, as server-sent events |
+| `GET /api/jobs/{id}` | the job's progress, then its result, as server-sent events |
 | `GET /api/songs` | the songs made here |
 
 One job runs at a time, as a local model answers one request at a time, and requests
-from other websites are refused. On GitHub Pages there is no API, so the boxes are hidden.
+from other websites are refused. On GitHub Pages there is no API, so the chat is hidden.
 
 ## The MCP server
 
@@ -206,9 +255,11 @@ src/staccato/
   studio/                backends, the Studio (edits, undo, export), the MCP server
   brain/                 the planner and reviser: model client, request reader, prompts,
                          code fixes, retry loops
+  agent/                 the chat agent: one step per message, carried out by code
   eval/                  the eval: prompt set, runner, baseline, scoring, report
+  library.py             songs made on this computer, each change saved as a new song
   gallery.py             `staccato gallery`: songs, piano rolls and run notes for site/
-  webapp.py              `staccato web`: the local API that makes and changes songs
+  webapp.py              `staccato web`: the local API: chats, making and changing songs
   play.py                `staccato play`: realize, verify, write, open
   first_sound.py         test loop: 4 bars in D minor
   cli.py                 the `staccato` command

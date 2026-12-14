@@ -257,6 +257,36 @@ def _gallery(settings, serve: bool, port: int, publish: bool = False) -> int:
     return 0
 
 
+def _chat(settings) -> int:
+    """Talk to the agent in the terminal. Songs are saved where `staccato web` keeps them,
+    so they show up there too."""
+    from staccato.agent import Agent, Chat
+    from staccato.library import Library
+
+    library = Library(settings.out_dir / "web", Path("site"))
+    agent, chat = Agent(settings, library), Chat()
+    print(f"Talking to Staccato ({settings.model}). Describe the song in your head; Ctrl-C ends.")
+    while True:
+        try:
+            text = input("\nyou> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+        if not text:
+            continue
+        try:
+            reply = agent.turn(chat, text, say=lambda line: print(f"  · {line}"))
+        except RuntimeError as e:  # the model could not be reached
+            print(f"✗ {e}")
+            continue
+        print(f"\nstaccato> {reply.text}")
+        for option in reply.options:
+            print(f"  - {option}")
+        if reply.song and reply.action in ("make", "change"):
+            folder = library.folder / reply.song
+            print(f"  ({folder}/ has the .mid and the audio)")
+
+
 def _web(settings, port: int, open_browser: bool = True) -> int:
     import threading
     import time
@@ -322,7 +352,8 @@ def main(argv: list[str] | None = None) -> None:
     gal.add_argument(
         "--publish", action="store_true", help="then commit site/ as the gh-pages branch"
     )
-    web = sub.add_parser("web", help="the gallery, plus making and changing songs, locally")
+    sub.add_parser("chat", help="talk a song into shape, in the terminal")
+    web = sub.add_parser("web", help="the gallery and a chat that makes and changes songs, locally")
     web.add_argument("--port", type=int, default=8000)
     web.add_argument("--no-open", action="store_true", help="don't open it in the browser")
     rv = sub.add_parser("revise", help="change a song plan as you describe, then play it")
@@ -397,6 +428,8 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(1)
     elif args.command == "web":
         sys.exit(_web(load_settings(args.config), args.port, not args.no_open))
+    elif args.command == "chat":
+        sys.exit(_chat(load_settings(args.config)))
     elif args.command == "revise":
         try:
             sys.exit(_revise(args.plan, args.request, load_settings(args.config), args.open))

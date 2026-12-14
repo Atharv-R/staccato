@@ -11,6 +11,10 @@ time, as a local model can only answer one request at a time anyway.
     POST /api/songs                   {"text": ...} make a song; returns its job
     POST /api/songs/{id}/revisions    {"text": ...} change a song; returns its job
     GET  /api/jobs/{id}               the job's progress, as server-sent events
+    POST /api/chats                   start a chat with the agent
+    GET  /api/chats/{id}              a chat: its messages and its current song
+    POST /api/chats/{id}/messages     {"text": ..., "song": ...} say something; returns its
+                                      job, whose result is the reply (and the song it made)
 
 FastAPI documents the API at /docs.
 """
@@ -22,7 +26,6 @@ import threading
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -32,77 +35,63 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from staccato.brain import planner
-from staccato.brain import revise as reviser
+from staccato.agent import Agent, Chat
 from staccato.config import Settings
-from staccato.gallery import PAGE_FILES, made, rebuilt_clips, write_song
-from staccato.schema import SongPlan
+from staccato.gallery import PAGE_FILES
+from staccato.library import Library, change_song, make_song, slug
 
-SONG_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+__all__ = ["Busy", "Jobs", "Library", "create_app", "slug"]
 
 
 class Ask(BaseModel):
     text: str = Field(min_length=3, max_length=500, description="the request, in plain English")
 
 
+class Say(BaseModel):
+    text: str = Field(min_length=1, max_length=1000, description="what the person says")
+    song: str | None = Field(
+        None, description="the song the person picked to talk about, if not the chat's own"
+    )
+
+
 class Started(BaseModel):
     job: str = Field(description="follow it at /api/jobs/{job}")
 
 
-def slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "song"
+# --- chats ----------------------------------------------------------------------------
 
 
-# --- songs made here ------------------------------------------------------------------
+CHAT_ID = re.compile(r"^[a-f0-9]{12}$")
 
 
-class Library:
-    """Songs made in the browser (out/web/<id>/), and the gallery's songs (site/)."""
+class Chats:
+    """Chats with the agent, kept on disk (out/chats/<id>.json) so a reload keeps them."""
 
-    def __init__(self, folder: Path, site: Path):
+    def __init__(self, folder: Path):
         self.folder = folder
-        self.site = site
         self.folder.mkdir(parents=True, exist_ok=True)
 
-    def songs(self) -> list[dict[str, Any]]:
-        found = [
-            json.loads(info.read_text(encoding="utf-8")) for info in self.folder.glob("*/info.json")
-        ]
-        return sorted(found, key=lambda s: s.get("made_at", ""), reverse=True)
+    def new(self) -> Chat:
+        chat = Chat()
+        self.save(chat)
+        return chat
 
-    def gallery(self) -> list[dict[str, Any]]:
-        index = self.site / "gallery.json"
-        if not index.exists():
-            return []
-        return json.loads(index.read_text(encoding="utf-8"))["songs"]
+    def get(self, chat_id: str) -> Chat:
+        path = self.folder / f"{chat_id}.json"
+        if not CHAT_ID.match(chat_id) or not path.exists():
+            raise KeyError(chat_id)
+        return Chat.model_validate_json(path.read_text(encoding="utf-8"))
 
-    def find(self, song_id: str) -> tuple[SongPlan, dict[str, Any]]:
-        if not SONG_ID.match(song_id):
-            raise KeyError(song_id)
-        for info in [*self.songs(), *self.gallery()]:
-            if info["id"] == song_id:
-                path = self._plan_path(info)
-                return SongPlan.model_validate_json(path.read_text(encoding="utf-8")), info
-        raise KeyError(song_id)
+    def save(self, chat: Chat) -> None:
+        (self.folder / f"{chat.id}.json").write_text(chat.model_dump_json(indent=1), "utf-8")
 
-    def _plan_path(self, info: dict[str, Any]) -> Path:
-        if info.get("local"):
-            return self.folder / info["id"] / "plan.json"
-        return self.site / info["files"]["plan"]
 
-    def new_id(self, stem: str) -> str:
-        taken = {s["id"] for s in [*self.songs(), *self.gallery()]}
-        song_id, n = stem, 2
-        while song_id in taken:
-            song_id, n = f"{stem}-{n}", n + 1
-        return song_id
-
-    def save(self, song_id: str, plan: SongPlan, info: dict, settings: Settings) -> dict:
-        info = {**info, "local": True, "made_at": datetime.now(UTC).isoformat()}
-        folder = self.folder / song_id
-        song = write_song(song_id, plan, info, folder, f"local/{song_id}", settings, local=True)
-        (folder / "info.json").write_text(json.dumps(song, indent=1), encoding="utf-8")
-        return song
+def chat_turn(chat: Chat, said: Say, settings: Settings, library: Library, chats: Chats, job):
+    """One message to the agent, as a job: the reply, and the song if it made or changed one."""
+    reply = Agent(settings, library).turn(chat, said.text, say=job.say, song=said.song)
+    chats.save(chat)
+    song = library.find(reply.song)[1] if reply.song else None
+    return {"message": reply.model_dump(), "song": song, "current": chat.song}
 
 
 # --- jobs -----------------------------------------------------------------------------
@@ -149,55 +138,6 @@ class Jobs:
             job.done = True
 
 
-def progress(job: Job, passed: str) -> Callable[[int, list[str]], None]:
-    def report(n: int, problems: list[str]) -> None:
-        if not problems:
-            job.say(f"Try {n}: {passed}.")
-            return
-        job.say(f"Try {n}: {len(problems)} problem(s); sending them back to the model.")
-        for p in problems[:3]:
-            job.say(f"  {p[:200]}")
-
-    return report
-
-
-def make_song(text: str, settings: Settings, library: Library, job: Job) -> dict:
-    job.say(f"Planning with {settings.model} (up to {settings.max_retries + 1} tries)…")
-    result = planner.make_plan(text, settings, progress=progress(job, "passed every rule"))
-    if result.plan is None:
-        raise RuntimeError("no usable plan: every try failed the schema")
-    if not result.passed:
-        problems = "; ".join(result.report.lines()[:3]) if result.report else ""
-        raise RuntimeError(f"the plan still breaks a rule after every try. {problems}")
-    job.say("Writing the notes and the audio…")
-    song_id = library.new_id(slug(result.plan.title))
-    return library.save(song_id, result.plan, {"made": made(result.record)}, settings)
-
-
-def change_song(song_id: str, text: str, settings: Settings, library: Library, job: Job) -> dict:
-    plan, _ = library.find(song_id)
-    job.say(f"Asking {settings.model} for a change to “{plan.title}”…")
-    result = reviser.revise(plan, text, settings, progress=progress(job, "passed every check"))
-    if not result.passed:
-        raise RuntimeError("no change passed every check; the song is unchanged")
-    job.say(f"The model: {result.revision.message}")
-    job.say("Rebuilding the clips that changed…")
-    record = result.record
-    info = {
-        "made": made(record),
-        "revision": {
-            "text": text,
-            "of": song_id,
-            "target": record.target,
-            "changed": [p for p in record.changed if not p.startswith("/request")],
-            "rebuilt": rebuilt_clips(plan, result.plan, settings.seed),
-            "message": result.revision.message,
-        },
-    }
-    stem = re.sub(r"-r\d+$", "", song_id)
-    return library.save(library.new_id(f"{stem}-r1"), result.plan, info, settings)
-
-
 # --- the app --------------------------------------------------------------------------
 
 
@@ -209,6 +149,7 @@ def create_app(
         summary="Make and change theory-checked songs from plain English, on this computer.",
     )
     library = Library(settings.out_dir / "web", site)
+    chats = Chats(settings.out_dir / "chats")
     jobs = Jobs()
 
     @app.middleware("http")
@@ -236,7 +177,7 @@ def create_app(
     @app.post("/api/songs", status_code=202)
     def make(ask: Ask) -> Started:
         return start(
-            f"making “{ask.text}”", lambda job: make_song(ask.text, settings, library, job)
+            f"making “{ask.text}”", lambda job: make_song(ask.text, settings, library, job.say)
         )
 
     @app.post("/api/songs/{song_id}/revisions", status_code=202)
@@ -247,7 +188,31 @@ def create_app(
             raise HTTPException(404, f"no song '{song_id}'") from e
         return start(
             f"changing {song_id}",
-            lambda job: change_song(song_id, ask.text, settings, library, job),
+            lambda job: change_song(song_id, ask.text, settings, library, job.say),
+        )
+
+    @app.post("/api/chats", status_code=201)
+    def new_chat() -> Chat:
+        return chats.new()
+
+    @app.get("/api/chats/{chat_id}")
+    def get_chat(chat_id: str) -> Chat:
+        try:
+            return chats.get(chat_id)
+        except KeyError as e:
+            raise HTTPException(404, f"no chat '{chat_id}'") from e
+
+    @app.post("/api/chats/{chat_id}/messages", status_code=202)
+    def say(chat_id: str, said: Say) -> Started:
+        chat = get_chat(chat_id)
+        if said.song:
+            try:
+                library.find(said.song)
+            except KeyError as e:
+                raise HTTPException(404, f"no song '{said.song}'") from e
+        return start(
+            "answering a message",
+            lambda job: chat_turn(chat, said, settings, library, chats, job),
         )
 
     @app.get("/api/jobs/{job_id}")

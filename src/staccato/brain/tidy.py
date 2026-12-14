@@ -199,49 +199,54 @@ def fit_tunes(data: dict) -> list[str]:
     fixes: list[str] = []
     key, mode = data.get("key"), data.get("mode")
     for s in data.get("sections") or []:
-        if not isinstance(s, dict) or not isinstance(s.get("tune"), str):
-            continue
-        s["tune"], changed = _fix_typos(s["tune"])
+        if isinstance(s, dict) and isinstance(s.get("tune"), str):
+            fixes += fit_tune(s, key, mode)
+    return fixes
+
+
+def fit_tune(s: dict, key, mode) -> list[str]:
+    """One section's tune (a dict with name, bars and tune), fixed in place: typos, note
+    names, and bars that do not add up. The reviser uses it too, on a tune it writes."""
+    fixes: list[str] = []
+    s["tune"], changed = _fix_typos(s["tune"])
+    if changed:
+        fixes.append(f"section '{s.get('name')}': tune typos: {', '.join(changed)}")
+    if isinstance(key, str) and isinstance(mode, str):
+        s["tune"], changed = _names_to_degrees(s["tune"], key, mode)
         if changed:
-            fixes.append(f"section '{s.get('name')}': tune typos: {', '.join(changed)}")
-        if isinstance(key, str) and isinstance(mode, str):
-            s["tune"], changed = _names_to_degrees(s["tune"], key, mode)
-            if changed:
-                fixes.append(
-                    f"section '{s.get('name')}': the tune used note names, not scale degrees; "
-                    f"wrote {', '.join(changed)}"
-                )
-        try:
-            bars = [[parse_note(t) for t in tokens] for tokens in split_bars(s["tune"])]
-        except TuneError:
-            continue  # not the arithmetic: the schema reports it
-        if not bars or not all(bars):
-            continue
-        name = s.get("name")
-        for i, notes in enumerate(bars):
-            total = sum(n.beats for n in notes)
-            if abs(total - TUNE_BAR) > 1e-9:
-                bars[i] = _fit_bar(notes)
-                if total > TUNE_BAR:
-                    how = "trimmed its end"
-                elif notes[-1].degree is None:
-                    how = "made its last rest longer"
-                else:
-                    how = "held its last note longer"
-                fixes.append(
-                    f"section '{name}': tune bar {i + 1} added up to {total:g} beats; {how}"
-                )
-        section_bars = s.get("bars")
-        if isinstance(section_bars, int) and section_bars > 0:
-            fits = [b for b in range(1, len(bars) + 1) if section_bars % b == 0]
-            keep = max(fits) if fits else len(bars)
-            if keep < len(bars):
-                fixes.append(
-                    f"section '{name}': its tune was {len(bars)} bars, which does not fit "
-                    f"{section_bars} bars; kept the first {keep}"
-                )
-                bars = bars[:keep]
-        s["tune"] = " | ".join(" ".join(format_note(n) for n in notes) for notes in bars)
+            fixes.append(
+                f"section '{s.get('name')}': the tune used note names, not scale degrees; "
+                f"wrote {', '.join(changed)}"
+            )
+    try:
+        bars = [[parse_note(t) for t in tokens] for tokens in split_bars(s["tune"])]
+    except TuneError:
+        return fixes  # not the arithmetic: the schema reports it
+    if not bars or not all(bars):
+        return fixes
+    name = s.get("name")
+    for i, notes in enumerate(bars):
+        total = sum(n.beats for n in notes)
+        if abs(total - TUNE_BAR) > 1e-9:
+            bars[i] = _fit_bar(notes)
+            if total > TUNE_BAR:
+                how = "trimmed its end"
+            elif notes[-1].degree is None:
+                how = "made its last rest longer"
+            else:
+                how = "held its last note longer"
+            fixes.append(f"section '{name}': tune bar {i + 1} added up to {total:g} beats; {how}")
+    section_bars = s.get("bars")
+    if isinstance(section_bars, int) and section_bars > 0:
+        fits = [b for b in range(1, len(bars) + 1) if section_bars % b == 0]
+        keep = max(fits) if fits else len(bars)
+        if keep < len(bars):
+            fixes.append(
+                f"section '{name}': its tune was {len(bars)} bars, which does not fit "
+                f"{section_bars} bars; kept the first {keep}"
+            )
+            bars = bars[:keep]
+    s["tune"] = " | ".join(" ".join(format_note(n) for n in notes) for notes in bars)
     return fixes
 
 

@@ -104,10 +104,30 @@ h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.02em; }
   min-height: 42px; background: var(--accent); color: #fff; cursor: pointer; }
 .ask button:disabled { opacity: 0.5; cursor: progress; }
 .change { margin: 0 0 16px; }
-.job { margin-top: 12px; background: var(--panel); border-radius: var(--radius); padding: 10px 14px; }
-.job-log { list-style: none; margin: 0; padding: 0; font-size: 14px; color: var(--mute); max-height: 220px; overflow: auto; }
-.job-log li { white-space: pre-wrap; }
-.job-log .head { color: var(--ink); font-weight: 600; }
-.job-log .good { color: var(--ink); }
-.job-log .bad { color: light-dark(#b3261e, #ff8a80); }
+.chat { background: var(--panel); border-radius: var(--radius); padding: 14px 16px; }
+.chat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.chat-head h2 { margin: 0 0 10px; font-size: 17px; }
+.chat-model { color: var(--mute); font-weight: 400; font-size: 14px; }
+.new-chat, .chat-options button, .to-song { font: inherit; font-size: 14px; color: inherit; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.new-chat:hover, .chat-options button:hover, .to-song:hover { border-color: var(--link); }
+.chat-options button:disabled { opacity: 0.5; cursor: progress; }
+.chat-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;
+  max-height: 360px; overflow: auto; }
+.chat-log > li { max-width: 78ch; }
+.chat-log p { margin: 0; white-space: pre-wrap; }
+.chat-log .user { align-self: flex-end; background: var(--link); color: var(--bg);
+  border-radius: 14px 14px 4px 14px; padding: 7px 12px; }
+.chat-log .assistant { align-self: flex-start; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 14px 14px 14px 4px; padding: 7px 12px; }
+.chat-log .to-song { margin-top: 6px; }
+.chat-log .work { align-self: flex-start; color: var(--mute); font-size: 14px; }
+.chat-log .work summary { cursor: pointer; }
+.chat-log .work.bad { color: light-dark(#b3261e, #ff8a80); }
+.steps-log { list-style: none; margin: 4px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--line);
+  max-height: 180px; overflow: auto; }
+.steps-log li { white-space: pre-wrap; }
+.chat-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.chat-options:empty { display: none; }
+.chat-form { margin-top: 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

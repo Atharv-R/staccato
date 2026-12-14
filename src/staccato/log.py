@@ -23,7 +23,7 @@ def _now() -> str:
 
 class RunRecord(BaseModel):
     run_id: str = Field(default_factory=lambda: uuid.uuid4().hex[:12])
-    kind: Literal["plan", "revise"] = "plan"  # a new song, or a change to one
+    kind: Literal["plan", "revise", "chat"] = "plan"  # a new song, a change, a chat turn
     started_at: str = Field(default_factory=_now)
     prompt: str
     model: str
@@ -32,7 +32,7 @@ class RunRecord(BaseModel):
     retries: int = 0
     repaired: bool = False  # passed only after applying the verifiers' automatic fixes
     code_fixes: list[str] = []  # bookkeeping code fixed before checking, per try
-    target: str | None = None  # revisions: the part of the plan the change was aimed at
+    target: str | None = None  # revisions: the part of the plan aimed at; chat: the step
     changed: list[str] = []  # revisions: JSON Pointers to everything that changed
     tokens_in: int = 0
     tokens_out: int = 0

@@ -128,3 +128,41 @@ def test_one_job_at_a_time():
 def test_slug():
     assert slug("Rainy Window!") == "rainy-window"
     assert slug("???") == "song"
+
+
+# --- chatting with the agent -----------------------------------------------------------
+
+
+def chat_step(action: str, **fields) -> str:
+    return json.dumps({"action": action, "message": "On it.", **fields})
+
+
+def test_a_chat_makes_a_song_and_keeps_the_conversation(client, monkeypatch):
+    model_says(monkeypatch, chat_step("make", request=REQUEST), plan_text())
+    chat = client.post("/api/chats").json()
+    assert chat["messages"] == [] and chat["songs"] == []
+    got = run(client, f"/api/chats/{chat['id']}/messages", "a sad lo-fi beat")
+    assert {"say": "On it."} in got
+    done = got[-1]["done"]
+    assert done["message"]["action"] == "make" and done["message"]["text"].startswith("Here's")
+    assert done["song"]["id"] == done["current"] == done["message"]["song"]
+    saved = client.get(f"/api/chats/{chat['id']}").json()  # kept on disk
+    assert [m["role"] for m in saved["messages"]] == ["user", "assistant"]
+    assert saved["songs"] == [done["song"]["id"]]
+
+
+def test_a_chat_answers_without_making_anything(client, monkeypatch):
+    model_says(monkeypatch, chat_step("ask", options=["lo-fi", "pop"]))
+    chat = client.post("/api/chats").json()
+    done = run(client, f"/api/chats/{chat['id']}/messages", "hi")[-1]["done"]
+    assert done["song"] is None and done["message"]["options"] == ["lo-fi", "pop"]
+
+
+def test_chats_and_songs_that_do_not_exist(client):
+    assert client.get("/api/chats/0123456789ab").status_code == 404
+    assert client.get("/api/chats/..%2Fsecrets").status_code == 404
+    chat = client.post("/api/chats").json()
+    response = client.post(
+        f"/api/chats/{chat['id']}/messages", json={"text": "faster", "song": "nope"}
+    )
+    assert response.status_code == 404

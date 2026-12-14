@@ -103,3 +103,20 @@ def test_bars_in_a_change_are_not_the_song_length(settings):
     result = revise(PLAN, "make the outro 8 bars", settings,
                     ScriptedModel(reply("/sections/2", longer)))  # fmt: skip
     assert result.passed and result.record.retries == 0
+
+
+def test_a_tune_the_reviser_writes_gets_the_planners_fixes():
+    from staccato.brain.revise import fit_tune_ops
+    from staccato.schema import load_plan
+    from staccato.schema.models import PatchOp
+
+    good = Path(__file__).parent.parent / "examples" / "plans" / "good"
+    plan = load_plan(good / "pop_c_major_bright_lights.json")  # verse: 8 bars
+    verse = next(i for i, s in enumerate(plan.sections) if s.name == "verse")
+    ops = [
+        PatchOp(op="replace", path=f"/sections/{verse}/tune", value="8:1 3:1 | 5:2 4:1 | 1:4"),
+        PatchOp(op="replace", path="/bpm", value=100),
+    ]
+    fixed = fit_tune_ops(plan, ops)
+    assert fixed[0].value == "1':1 3:3 | 5:2 4:2"  # typo, short bars held, cut to fit 8 bars
+    assert fixed[1] == ops[1]

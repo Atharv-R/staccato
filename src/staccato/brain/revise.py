@@ -11,6 +11,7 @@ is not the reviser's fault. Every revision is logged with its target and the pat
 changed, which is what the revision eval scores.
 """
 
+import re
 import time
 from dataclasses import dataclass
 
@@ -20,6 +21,7 @@ from staccato.brain import planner
 from staccato.brain.llm import ChatModel
 from staccato.brain.prompt import _genre_menu, _guide, report_problems, schema_problems
 from staccato.brain.request import explicit_asks
+from staccato.brain.tidy import fit_tune
 from staccato.config import Settings
 from staccato.log import RunRecord, append_run, cost_usd, timed
 from staccato.schema import SongPlan
@@ -129,11 +131,36 @@ class Attempt:
     problems: list[str]
 
 
+TUNE_PATH = re.compile(r"^/sections/(\d+)/tune$")
+SECTION_PATH = re.compile(r"^/sections/(\d+)$")
+
+
+def fit_tune_ops(plan: SongPlan, ops: list[PatchOp]) -> list[PatchOp]:
+    """The ops, with each tune they write fixed as the planner's are (typos, note names,
+    bars that do not add up), measured against the section it goes in."""
+    fixed = []
+    for op in ops:
+        tune = TUNE_PATH.match(op.path)
+        section = SECTION_PATH.match(op.path)
+        if tune and isinstance(op.value, str) and int(tune[1]) < len(plan.sections):
+            s = plan.sections[int(tune[1])]
+            data = {"name": s.name, "bars": s.bars, "tune": op.value}
+            fit_tune(data, plan.key, plan.mode)
+            op = op.model_copy(update={"value": data["tune"]})
+        elif section and isinstance(op.value, dict) and isinstance(op.value.get("tune"), str):
+            value = dict(op.value)
+            fit_tune(value, plan.key, plan.mode)
+            op = op.model_copy(update={"value": value})
+        fixed.append(op)
+    return fixed
+
+
 def check_reply(text: str, plan: SongPlan, base: Report, asks: dict, seed: int) -> Attempt:
     try:
         revision = Revision.model_validate_json(text)
     except ValidationError as e:
         return Attempt(None, None, None, schema_problems(e))
+    revision = revision.model_copy(update={"ops": fit_tune_ops(plan, revision.ops)})
     try:
         new = revise_plan(plan, revision.ops, revision.target)
     except ValidationError as e:

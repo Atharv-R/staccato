@@ -1,8 +1,8 @@
 // Staccato's gallery: a song list, a piano roll synced to the audio, and how each song
 // was made. Plain JavaScript, no libraries. Data comes from gallery.json and each song's
 // roll.json, both written by `staccato gallery`. Served by `staccato web`, the page also
-// makes and changes songs through the local API (api/...); on a static host there is no
-// API and those forms stay hidden.
+// has a chat with the agent, which makes and changes songs through the local API
+// (api/...); on a static host there is no API and the chat stays hidden.
 "use strict";
 
 const LANES = ["melody", "chords", "bass", "drums"]; // top to bottom
@@ -25,7 +25,11 @@ const RULES = {
 };
 const GENRES = { lofi: "Lo-fi", pop: "Pop", house: "House" };
 
-const state = { songs: [], byId: {}, song: null, roll: null, frame: 0, local: false, busy: false };
+const state = {
+  songs: [], byId: {}, song: null, roll: null, frame: 0, local: false, busy: false,
+  chat: null, // the chat with the agent: its messages and the songs it worked on
+  picked: null, // a song the person clicked in the list: the next message is about it
+};
 const $ = (sel, root = document) => root.querySelector(sel);
 
 function el(tag, attrs = {}, ...children) {
@@ -81,7 +85,7 @@ function titleOf(id) {
 function card(song, title, line) {
   const button = el("button", { class: "card", type: "button", "data-id": song.id },
     el("b", {}, title), el("span", {}, line));
-  button.addEventListener("click", () => { location.hash = song.id; });
+  button.addEventListener("click", () => { state.picked = song.id; location.hash = song.id; });
   return button;
 }
 
@@ -108,7 +112,6 @@ async function show(id) {
   $(".title", player).textContent = song.title;
   $(".prompt", player).textContent = song.revision ? song.revision.text : song.prompt;
   renderVersions(song);
-  wireChange(song);
   renderLegend();
   renderMade(song);
   renderMusic(song);
@@ -210,77 +213,130 @@ function renderMusic(song) {
   $(".form").textContent = `Plays as: ${steps.join(" → ")}`;
 }
 
-// --- making and changing songs (only with `staccato web`) -----------------------------
+// --- the chat with the agent (only with `staccato web`) ---------------------------------
 
-function wireChange(song) {
-  const form = $(".change");
-  if (!state.local) return;
-  form.hidden = false;
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const text = new FormData(form).get("text").trim();
-    runJob(`api/songs/${encodeURIComponent(song.id)}/revisions`, text,
-      `Changing “${song.title}”: “${text}”`);
-  });
-  setBusy(state.busy);
+const GREETING = "Hi! Describe the song in your head: a genre, a mood, what it's for. I'll make " +
+  "it, then you can change anything, in your own words. No production knowledge needed.";
+const STARTERS = [
+  "a rainy lo-fi beat to study to",
+  "an upbeat pop song with a catchy melody",
+  "a deep house track for a late-night drive",
+];
+
+async function openChat() {
+  const saved = localStorage.getItem("staccato-chat");
+  if (saved) {
+    const response = await fetch(`api/chats/${saved}`);
+    if (response.ok) return response.json();
+  }
+  const chat = await (await fetch("api/chats", { method: "POST" })).json();
+  localStorage.setItem("staccato-chat", chat.id);
+  return chat;
 }
 
-async function runJob(url, text, heading) {
-  if (state.busy) return;
-  const box = $("#studio .job");
-  const log = $(".job-log", box);
-  const say = (line, cls) => log.append(el("li", cls ? { class: cls } : {}, line));
+function renderChat() {
+  const log = $(".chat-log");
   log.replaceChildren();
-  box.hidden = false;
-  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  say(heading, "head");
+  bubble("assistant", GREETING);
+  for (const m of state.chat.messages) bubble(m.role, m.text, m.song);
+  const last = state.chat.messages.at(-1);
+  options(state.chat.messages.length ? (last && last.role === "assistant" ? last.options : []) : STARTERS);
+}
+
+function bubble(role, text, songId) {
+  const item = el("li", { class: role }, el("p", {}, text));
+  if (songId) {
+    const play = el("button", { type: "button", class: "to-song" }, `Show “${titleOf(songId)}”`);
+    play.addEventListener("click", () => { location.hash = songId; });
+    item.append(play);
+  }
+  $(".chat-log").append(item);
+  item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  return item;
+}
+
+function options(list) {
+  const box = $(".chat-options");
+  box.replaceChildren();
+  for (const text of list || []) {
+    const b = el("button", { type: "button" }, text);
+    b.addEventListener("click", () => send(text));
+    box.append(b);
+  }
+}
+
+async function send(text) {
+  if (state.busy || !text) return;
+  const song = state.picked && state.picked !== state.chat.songs.at(-1) ? state.picked : null;
+  state.picked = null;
+  options([]);
+  bubble("user", text);
+  const work = bubble("work", "Thinking…");
+  const steps = el("ol", { class: "steps-log" });
+  work.append(steps);
+  const note = (line, cls) => steps.append(el("li", cls ? { class: cls } : {}, line));
   setBusy(true);
   let response;
   let body;
   try {
-    response = await fetch(url, {
+    response = await fetch(`api/chats/${state.chat.id}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(song ? { text, song } : { text }),
     });
     body = await response.json();
   } catch (error) {
-    say("Could not reach the Staccato server. Is staccato web still running?", "bad");
-    setBusy(false);
+    finish(work, "Could not reach the Staccato server. Is staccato web still running?", true);
     return;
   }
   if (!response.ok) {
     const detail = Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail;
-    say(detail, "bad");
-    setBusy(false);
+    finish(work, detail, true);
     return;
   }
   const events = new EventSource(`api/jobs/${body.job}`);
-  events.onmessage = (message) => {
+  events.onmessage = async (message) => {
     const event = JSON.parse(message.data);
-    if (event.say) say(event.say);
-    if (event.failed) say(event.failed, "bad");
-    if (event.done) {
-      say(`Done: ${event.done.title}.`, "good");
-      addSongs([event.done]);
-      renderList();
-      location.hash = event.done.id;
-    }
-    if (event.failed || event.done) {
+    if (event.say) note(event.say);
+    if (event.failed) {
       events.close();
-      setBusy(false);
+      finish(work, `Something went wrong: ${event.failed}`, true);
+    }
+    if (event.done) {
+      events.close();
+      const { message: reply, song: made } = event.done;
+      if (made) {
+        addSongs([made]);
+        renderList();
+      }
+      state.chat = await (await fetch(`api/chats/${state.chat.id}`)).json();
+      finish(work, null);
+      bubble("assistant", reply.text, reply.song);
+      options(reply.options);
+      if (made) location.hash = made.id;
     }
   };
   events.onerror = () => {
     events.close();
-    say("Lost the connection to the Staccato server.", "bad");
-    setBusy(false);
+    finish(work, "Lost the connection to the Staccato server.", true);
   };
+}
+
+// The progress lines fold away once the reply is in; a failure stays in view.
+function finish(work, text, failed = false) {
+  const lines = $(".steps-log", work);
+  $("p", work).textContent = text || `How I did it (${lines.children.length} steps)`;
+  if (failed) work.classList.add("bad");
+  else if (lines.children.length) {
+    const details = el("details", {}, el("summary", {}, $("p", work).textContent), lines);
+    work.replaceChildren(details);
+  } else work.remove();
+  setBusy(false);
 }
 
 function setBusy(busy) {
   state.busy = busy;
-  for (const b of document.querySelectorAll(".ask button")) b.disabled = busy;
+  for (const b of document.querySelectorAll(".ask button, .chat-options button")) b.disabled = busy;
 }
 
 function addSongs(songs) {
@@ -300,16 +356,26 @@ async function startLocal() {
     return; // a static host: no API
   }
   state.local = true;
-  const studio = $("#studio");
-  studio.hidden = false;
-  $("label", studio).textContent = `Make a song with ${health.model.replace(/^ollama\//, "")}`;
-  $(".maker", studio).addEventListener("submit", (event) => {
-    event.preventDefault();
-    const text = new FormData(event.currentTarget).get("text").trim();
-    runJob("api/songs", text, `Making “${text}”`);
-  });
   const mine = await (await fetch("api/songs")).json();
   addSongs(mine.songs.slice().reverse()); // the server sends newest first; keep that order
+  const studio = $("#studio");
+  studio.hidden = false;
+  $(".chat-model", studio).textContent = `· ${health.model.replace(/^ollama\//, "")}`;
+  $(".chat-form", studio).addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = $("#chat-text");
+    const text = input.value.trim();
+    input.value = "";
+    send(text);
+  });
+  $(".new-chat", studio).addEventListener("click", async () => {
+    if (state.busy) return;
+    localStorage.removeItem("staccato-chat");
+    state.chat = await openChat();
+    renderChat();
+  });
+  state.chat = await openChat();
+  renderChat();
 }
 
 // --- playback ----------------------------------------------------------------------
@@ -460,7 +526,7 @@ window.addEventListener("hashchange", () => show(location.hash.slice(1)));
     for (const s of state.songs) state.byId[s.id] = s;
     await startLocal();
     if (!state.songs.length) {
-      $("#player").replaceChildren(el("p", { class: "loading" }, "No songs yet: make one above."));
+      $("#player").replaceChildren(el("p", { class: "loading" }, "No songs yet: describe one above."));
       return;
     }
     renderList();

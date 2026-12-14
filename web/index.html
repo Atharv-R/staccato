@@ -24,15 +24,22 @@
 </header>
 
 <section id="studio" class="wrap studio" hidden>
-  <form class="maker ask">
-    <label for="make-text">Make a song</label>
-    <div class="ask-row">
-      <input id="make-text" name="text" required minlength="3" maxlength="500" autocomplete="off"
-        placeholder="lo-fi beat in D minor, 80 BPM, sad but hopeful">
-      <button type="submit">Make it</button>
+  <div class="chat">
+    <div class="chat-head">
+      <h2>Talk to Staccato <span class="chat-model"></span></h2>
+      <button class="new-chat" type="button">New chat</button>
     </div>
-  </form>
-  <div class="job" aria-live="polite" hidden><ol class="job-log"></ol></div>
+    <ol class="chat-log" aria-live="polite"></ol>
+    <div class="chat-options" role="group" aria-label="Quick replies"></div>
+    <form class="ask chat-form">
+      <label class="visually-hidden" for="chat-text">Message</label>
+      <div class="ask-row">
+        <input id="chat-text" name="text" required maxlength="1000" autocomplete="off"
+          placeholder="Describe the song in your head, or tell me what to change…">
+        <button type="submit">Send</button>
+      </div>
+    </form>
+  </div>
 </section>
 
 <main class="wrap layout">
@@ -54,14 +61,6 @@
     <h2 class="title"></h2>
     <blockquote class="prompt"></blockquote>
   </div>
-  <form class="change ask" hidden>
-    <label class="visually-hidden" for="change-text">Change this song</label>
-    <div class="ask-row">
-      <input id="change-text" name="text" required minlength="3" maxlength="500" autocomplete="off"
-        placeholder="Change it: brighter chorus, 90 BPM, no drums in the intro…">
-      <button type="submit">Change</button>
-    </div>
-  </form>
   <div class="transport">
     <button class="play" type="button" aria-label="Play">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M8 5v14l11-7z"/><path class="icon-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
