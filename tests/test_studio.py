@@ -253,3 +253,45 @@ def test_adding_a_melody_may_write_tunes_in_the_sections():
     ops += [PatchOp(op="add", path="/sections/1/tune", value="1:2 3:2 | 5:4")]
     new = revise_plan(plan, ops, "/parts/melody")
     assert new.parts.melody is not None and new.sections[1].tune == "1:2 3:2 | 5:4"
+
+
+def test_switching_to_major_takes_the_chords_along():
+    from staccato.schema import load_plan
+    from staccato.schema.models import PatchOp
+    from staccato.studio.studio import revise_plan
+    from staccato.verify import verify
+
+    good = Path(__file__).parent.parent / "examples" / "plans" / "good"
+    plan = load_plan(good / "lofi_d_minor_rainy_window.json")
+    happy = revise_plan(plan, [PatchOp(op="replace", path="/mode", value="major")], "/mode")
+    intro = next(s for s in happy.sections if s.name == "intro")
+    assert [c.rn for c in intro.chords] == [
+        "Imaj7",
+        "vi7",
+        "iii7",
+        "V",
+    ]  # was i7 VImaj7 IIImaj7 VII
+    assert happy.mode == "major" and verify(happy).passed
+    back = revise_plan(happy, [PatchOp(op="replace", path="/mode", value="minor")], "/mode")
+    assert verify(back).passed
+
+
+def test_cutting_a_section_from_either_place_cuts_it_from_both():
+    from staccato.schema import load_plan
+    from staccato.schema.models import PatchOp
+    from staccato.studio.studio import revise_plan
+    from staccato.verify import verify
+
+    plan = load_plan(Path(RAINY_PLAN))  # form: intro a a outro
+    from_form = revise_plan(plan, [PatchOp(op="remove", path="/form/3")], "/form")
+    outro = next(i for i, s in enumerate(plan.sections) if s.name == "outro")
+    from_sections = revise_plan(
+        plan, [PatchOp(op="remove", path=f"/sections/{outro}")], f"/sections/{outro}"
+    )
+    for new in (from_form, from_sections):
+        assert new.form == ["intro", "a", "a"]
+        assert [s.name for s in new.sections] == ["intro", "a"]
+        assert verify(new).passed
+    # one play of a section that plays twice is not a cut: the section stays
+    once = revise_plan(plan, [PatchOp(op="remove", path="/form/2")], "/form")
+    assert once.form == ["intro", "a", "outro"] and len(once.sections) == 3

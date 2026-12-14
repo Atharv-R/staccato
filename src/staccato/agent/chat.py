@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from staccato.brain import planner
 from staccato.brain.llm import ChatModel
+from staccato.brain.request import GENRES as GENRE_WORDS
 from staccato.config import Settings
 from staccato.library import Library, Say, change_song, make_song
 from staccato.log import RunRecord, append_run, cost_usd
@@ -41,14 +42,16 @@ from staccato.schema.models import Strict
 Action = Literal["make", "change", "undo", "ask", "answer"]
 HISTORY = 12  # messages of the conversation the model sees each turn
 # Words a change starts with. "make it faster and add a melody" is two changes, because
-# what follows "and" starts with one; "drums and bass louder" is one.
+# what follows "and" starts with one; "drums and bass louder" is one. "Keep" is not
+# here: "a saw lead. Keep the rest" is one change with a condition, not two.
 VERBS = (
     "make|add|remove|drop|take|change|turn|slow|speed|put|give|use|swap|raise|lower|mute|"
-    "unmute|cut|bring|move|double|shorten|lengthen|try|switch|replace|set|keep|let|get|"
+    "unmute|cut|bring|move|double|shorten|lengthen|try|switch|replace|set|"
     "transpose|simplify|brighten|darken|thin|fill|extend|repeat|end|start|open|close"
 )
 SPLIT = re.compile(
-    rf"\s*(?:,\s*and\s+|\s+and\s+(?:then\s+)?|;\s*|,\s*(?:then\s+)?)(?=(?:{VERBS})\b)",
+    rf"\s*(?:,\s*and\s+|\s+and\s+(?:then\s+)?|;\s*|,\s*(?:then\s+)?|"
+    rf"[.!]\s+(?:also\s+|and\s+|then\s+|please\s+)?)(?=(?:{VERBS})\b)",
     re.IGNORECASE,
 )
 GENRES = {"lofi": "lo-fi", "pop": "pop", "house": "house"}
@@ -87,6 +90,7 @@ class Message(BaseModel):
     song: str | None = None  # assistant: the song this message made or changed
     before: str | None = None  # assistant: the song before it, which undo goes back to
     options: list[str] = []
+    failed: list[str] = []  # assistant: what it tried to make or change and could not
 
 
 class Chat(BaseModel):
@@ -114,7 +118,9 @@ Each message, pick one action:
   applies (genre, mood, key, tempo, length, instruments, a melody), because the
   composer sees only that text.
 - change: they want something different in the current song. Split their message into
-  separate changes, one thing each, in their words.
+  separate changes, one thing each, in their words. A different genre is not a change:
+  "make it lo-fi", "more like pop", "not lo-fi, something to dance to" is a make, with
+  a request that names the new genre and keeps everything else they have asked for.
 - undo: they want the version before back ("undo", "go back", "I liked it before").
 - ask: only when you cannot make a reasonable first song: no genre, no mood, nothing to
   go on. Ask one short question with 2 to 4 options to click. Never ask twice in a row:
@@ -283,11 +289,21 @@ class Agent:
             return Step(action="make", request=step.request or described, message="")
         if step.action == "make" and not step.request.strip():
             return step.model_copy(update={"request": described})
+        if step.action == "change" and (genre := self._new_genre(chat, step)):
+            return Step(action="make", request=_remake(chat, genre), message=step.message)
         if step.action == "change":
             changes = [c for c in step.changes if c.strip()] or [chat.messages[-1].text]
             split = [part for c in changes for part in split_changes(c)]
             return step.model_copy(update={"changes": split})
         return step
+
+    def _new_genre(self, chat: Chat, step: Step) -> str | None:
+        """The genre a change asks for, if it names one other than the song's: a genre
+        has its own drum and bass patterns, so that is a new song, not a change."""
+        text = " ".join([*step.changes, chat.messages[-1].text])
+        named = {g for g, words in GENRE_WORDS.items() if words.search(text)}
+        others = named - {self.library.find(chat.song)[0].genre}
+        return others.pop() if len(others) == 1 else None  # "too pop, make it lo-fi"
 
     @staticmethod
     def _just_asked(chat: Chat) -> bool:
@@ -318,6 +334,7 @@ class Agent:
             return Message(
                 role="assistant",
                 action="make",
+                failed=[request],
                 text=f"I couldn't make that one: {e}. Try describing it another way, or "
                 "name a genre (lo-fi, pop or house) and a mood.",
             )
@@ -336,7 +353,13 @@ class Agent:
                     f"I couldn't “{change}” without breaking the song, so that part is as it "
                     "was. Try saying it another way, or a smaller step."
                 )
-                return Message(role="assistant", text=text.strip(), action="change", song=chat.song)
+                return Message(
+                    role="assistant",
+                    text=text.strip(),
+                    action="change",
+                    song=chat.song,
+                    failed=[change],
+                )
             chat.songs.append(info["id"])
             done.append(info["revision"]["message"])
         return Message(
@@ -370,6 +393,16 @@ class Agent:
             song=chat.song,
             text=f"Back to the version before: “{plan.title}”, {plan.bpm} BPM.",
         )
+
+
+def _remake(chat: Chat, genre: str) -> str:
+    """The request for the song again in another genre: everything the person has said,
+    without the other genres' names, so the planner reads the new one clearly."""
+    words = [w for g, w in GENRE_WORDS.items() if g != genre]
+    said = ". ".join(chat.user_texts())
+    for w in words:
+        said = w.sub("", said)
+    return f"a {GENRES[genre]} song: {' '.join(said.split())}"
 
 
 def split_changes(text: str) -> list[str]:

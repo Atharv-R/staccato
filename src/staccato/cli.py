@@ -137,6 +137,27 @@ def _eval(args, settings) -> int:
         out = results / "revisions" / f"{label}.jsonl"
         print(f"Revision eval: {len(chosen)} changes with {settings.model} -> {out}")
         run_revisions(chosen, settings, out, say=lambda line: print(line, flush=True))
+    elif args.eval_command == "chats":
+        from staccato.eval.chats import load_scenarios, run_chats
+        from staccato.eval.runner import label_for
+
+        if args.model:
+            settings = settings.model_copy(update={"model": args.model})
+        ids = args.ids.split(",") if args.ids else None
+        chosen = [s for s in load_scenarios(Path(args.scenarios)) if not ids or s.id in ids]
+        label = label_for(settings.model) + (f"-{args.label}" if args.label else "")
+        out = results / "chats" / f"{label}.jsonl"
+        person = args.user_model or settings.model
+        print(
+            f"Conversation eval: {len(chosen)} people, played by {person}, talking to "
+            f"{settings.model} -> {out}"
+        )
+        print(
+            "Each conversation takes a few minutes on a local model. Ctrl-C stops; run "
+            "again to resume."
+        )
+        run_chats(chosen, settings, out, args.user_model, args.max_turns,
+                  say=lambda line: print(line, flush=True))  # fmt: skip
     elif args.eval_command == "listen":
         from staccato.eval.listen import build_listening_test, plans_with_tunes
         from staccato.eval.runner import label_for
@@ -156,12 +177,16 @@ def _eval(args, settings) -> int:
         out = results / "baseline_template.jsonl"
         run_baseline(cases, out, settings.seed)
         print(f"Baseline: {len(cases)} template songs -> {out}")
-    if args.eval_command in ("run", "revisions", "baseline", "report"):
+    if args.eval_command in ("run", "revisions", "chats", "baseline", "report"):
+        from staccato.eval.chats import load_scenarios
         from staccato.eval.report import write_report
         from staccato.eval.revisions import load_revision_cases
 
         revision_cases = load_revision_cases(Path(args.revisions))
-        for s in write_report(cases, results, Path(args.out), settings.seed, revision_cases):
+        scenarios = load_scenarios(Path(args.scenarios))
+        for s in write_report(
+            cases, results, Path(args.out), settings.seed, revision_cases, scenarios
+        ):
             print(
                 f"  {s.name}: {s.ran}/{s.total_cases} run, success {_pct(s.success)}, "
                 f"passes every rule {_pct(s.passed)}, first try {_pct(s.first_try)}"
@@ -389,6 +414,14 @@ def main(argv: list[str] | None = None) -> None:
     ev_rev.add_argument("--model", help="provider/model; default: the one in config.yaml")
     ev_rev.add_argument("--ids", help="only these cases, comma-separated: pop-r01,house-r02")
     ev_rev.add_argument("--label", help="a name for this run, kept apart from other runs")
+    ev_chat = ev_sub.add_parser(
+        "chats", help="simulated people talk to the chat agent until the song is right (resumes)"
+    )
+    ev_chat.add_argument("--model", help="the agent's provider/model; default: config.yaml's")
+    ev_chat.add_argument("--user-model", help="the model playing the people; default: the same")
+    ev_chat.add_argument("--ids", help="only these people, comma-separated: lofi-c01,pop-c02")
+    ev_chat.add_argument("--label", help="a name for this run, kept apart from other runs")
+    ev_chat.add_argument("--max-turns", type=int, default=8)
     ev_sub.add_parser("baseline", help="score the no-LLM template baseline (seconds)")
     ev_lis = ev_sub.add_parser(
         "listen", help="a blind listening test: the model's tunes against the code's melody"
@@ -403,6 +436,7 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--results", default="eval/results", help="folder of run files")
         p.add_argument("--out", default="eval/RESULTS.md")
         p.add_argument("--revisions", default="eval/revisions.jsonl")
+        p.add_argument("--scenarios", default="eval/conversations.jsonl")
 
     args = parser.parse_args(argv)
 

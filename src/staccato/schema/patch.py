@@ -145,6 +145,24 @@ def changed_paths(old: Any, new: Any, path: str = "") -> list[str]:
     return [path or "/"]
 
 
+def form_cleanup(old: dict, new: dict) -> dict:
+    """A section lives in two places: its definition in `sections` and its plays in
+    `form`. A revision targets one of them, so "cut the outro" can only do half. Code does
+    the other half, for sections the revision took away: one that no longer plays is
+    dropped, and plays of one no longer defined leave the form. `old` and `new` are plans
+    as plain JSON (`new` already patched)."""
+    sections, form = new.get("sections"), new.get("form")
+    if not isinstance(sections, list) or not isinstance(form, list):
+        return new
+    old_names = {s.get("name") for s in old.get("sections", []) if isinstance(s, dict)}
+    names = {s.get("name") for s in sections if isinstance(s, dict)}
+    gone = old_names - names
+    form = [n for n in form if n not in gone]
+    unplayed = {n for n in old.get("form", []) if n not in form}
+    sections = [s for s in sections if not (isinstance(s, dict) and s.get("name") in unplayed)]
+    return {**new, "form": form, "sections": sections}
+
+
 def melody_cleanup(plan: SongPlan, ops: list[PatchOp]) -> list[PatchOp]:
     """The ops, plus what removing the melody part implies: each section's tune, melody
     mute, and melody overrides go too, so the plan stays valid. Ops already doing it are

@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from staccato.eval.cases import Case
+from staccato.eval.chats import ChatSummary, Scenario, chat_summaries
 from staccato.eval.revisions import (
     RevisionCase,
     RevisionSummary,
@@ -93,6 +94,55 @@ def render_revisions(cases: list[RevisionCase], sums: list[RevisionSummary]) -> 
         missed = [x for x in s.scores if not x.success]
         lines += ["", f"### Revision misses, `{s.name}`: {len(missed)} of {len(s.scores)}", ""]
         lines += [f"- {x.case.id}, “{x.case.text}”: {'; '.join(x.misses)}" for x in missed]
+    return lines + [""]
+
+
+def render_chats(scenarios: list[Scenario], sums: list[ChatSummary]) -> list[str]:
+    vague = sum(s.vague for s in scenarios)
+    lines = [
+        "## Conversations",
+        "",
+        f"{len(scenarios)} people in `eval/conversations.jsonl` ({vague} with a vague opening), "
+        "each with a song in mind that code can check (genre, mode, key, tempo, melody, "
+        "instruments, the intro, length). A model plays the person: it says the opening, "
+        "then, each turn, asks for what is still wrong in its own words, or answers the "
+        "agent's question. A conversation **gets there** when everything is right, within "
+        "8 turns. A question is needless when the opening already said enough; a "
+        "regression is something right going wrong in a later turn. The agent was "
+        "improved while watching these 12 conversations, so this is a development score: "
+        "people it has never met would likely do somewhat worse.",
+        "",
+    ]
+    lines += _table(
+        ["", "Conversations", "**Got there**", "Turns, when it did", "Right at the end",
+         "Questions (needless)", "Failed changes", "Regressions", "Median s per turn"],
+        [
+            [
+                f"`{s.label}`",
+                f"{len(s.runs)}/{len(scenarios)}",
+                f"**{_pct(s.success)}**",
+                _num(s.turns),
+                _pct(s.right_at_end),
+                f"{s.questions} ({s.needless_questions})",
+                str(s.failures),
+                str(s.regressions),
+                _num(s.turn_seconds, "{:.0f}"),
+            ]
+            for s in sums
+        ],
+    )  # fmt: skip
+    for s in sums:
+        lines += ["", f"### Each conversation, `{s.label}`", ""]
+        for r in s.runs:
+            end = r.turns[-1] if r.turns else None
+            if r.success:
+                how = f"got there in {len(r.turns)} turn(s)"
+            elif r.error:
+                how = f"stopped: {r.error}"
+            else:
+                wrong = ", ".join(end.wrong) if end else "–"
+                how = f"still wrong after {len(r.turns)} turns: {wrong}"
+            lines.append(f"- {r.id}, “{s.scenarios[r.id].opening}”: {how}")
     return lines + [""]
 
 
@@ -223,20 +273,23 @@ def write_report(
     out: Path,
     seed: int = 7,
     revision_cases: list[RevisionCase] | None = None,
+    scenarios: list[Scenario] | None = None,
 ) -> list[Summary]:
     sums = summaries(cases, results_dir, seed)
     text = render(cases, sums)
+    extra: list[str] = []
     if revision_cases:
         revisions = revision_summaries(revision_cases, Path(results_dir) / "revisions")
         if revisions:
-            # Revisions go before the method notes, after the planner's misses.
-            head, _, tail = text.partition("## How it is measured")
-            text = (
-                head
-                + "\n".join(render_revisions(revision_cases, revisions))
-                + "\n"
-                + ("## How it is measured" + tail)
-            )
+            extra += render_revisions(revision_cases, revisions)
+    if scenarios:
+        chats = chat_summaries(scenarios, Path(results_dir) / "chats")
+        if chats:
+            extra += render_chats(scenarios, chats)
+    if extra:
+        # These go before the method notes, after the planner's misses.
+        head, _, tail = text.partition("## How it is measured")
+        text = head + "\n".join(extra) + "\n" + ("## How it is measured" + tail)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
     return sums

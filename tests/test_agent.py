@@ -107,7 +107,11 @@ def test_the_lead_in_is_one_short_sentence_and_markdown_is_dropped():
         ("make the drums and bass louder", ["make the drums and bass louder"]),
         ("louder drums and add a shaker", ["louder drums", "add a shaker"]),
         ("a melody that goes up and down", ["a melody that goes up and down"]),
+        ("change the melody to a saw lead. Keep everything else the same",
+         ["change the melody to a saw lead. Keep everything else the same"]),
         ("add strings; remove the hats", ["add strings", "remove the hats"]),
+        ("no drums in the intro please, just piano. also change electric piano to grand piano.",
+         ["no drums in the intro please, just piano", "change electric piano to grand piano"]),
     ],
 )  # fmt: skip
 def test_two_changes_in_one_are_split(text, parts):
@@ -256,6 +260,25 @@ def test_nothing_to_change_before_a_song_exists(settings, library):
     assert reply.action == "make" and tools.made == ["a fast pop song"] and not tools.changed
 
 
+def test_a_new_genre_is_a_new_song_that_keeps_the_rest(settings, library):
+    agent, _, tools = agent_with(
+        settings,
+        library,
+        step("make", request="sad house"),
+        step("change", changes=["make it lo-fi"]),
+        step("change", changes=["make the house drums busier"]),  # its own genre: a change
+    )
+    chat = Chat()
+    agent.turn(chat, "a sad house track with piano")
+    reply = agent.turn(chat, "hmm, make it lo-fi instead, slower")
+    assert reply.action == "make"  # also when the old genre is named: "too house, make it lo-fi"
+    assert (
+        tools.made[1] == "a lo-fi song: a sad track with piano. hmm, make it lo-fi instead, slower"
+    )
+    agent.turn(chat, "make the house drums busier")
+    assert tools.changed and tools.changed[-1][1] == "make the house drums busier"
+
+
 def test_it_never_asks_twice_in_a_row(settings, library):
     agent, _, tools = agent_with(
         settings, library, step("ask", "Genre?"), step("ask", "Tempo?", options=["slow"])
@@ -299,3 +322,13 @@ def test_the_model_sees_recent_history_only(settings, library):
     last = model.sent[-1]
     assert len(last) == 1 + 12  # the system prompt, then the last 12 messages
     assert last[-1] == {"role": "user", "content": "question 9"}
+
+
+def test_naming_the_old_genre_too_still_starts_a_new_song(settings, library):
+    agent, _, tools = agent_with(
+        settings, library, step("make", request="house"), step("change", changes=["make it lo-fi"])
+    )
+    chat = Chat()
+    agent.turn(chat, "a house track")
+    reply = agent.turn(chat, "still too house. make it lo-fi")
+    assert reply.action == "make" and tools.made[1].startswith("a lo-fi song:")

@@ -77,11 +77,14 @@ Where things live:
   replace /parts/melody (instrument, motif) and add a /sections/N/tune for each section
   where it plays. To drop it, remove /parts/melody; its tunes go with it.
 
-Typical asks: brighter = melody up an octave, higher energy, brighter chords or
-instrument; bigger = more energy (0.8 or more plays full), a fuller drum pattern, unmute
-parts, a fill or build before it; darker or sadder = minor chords, lower melody; simpler
-or sparser = mute parts, lower energy (0.4 or less plays sparse); faster or slower =
-/bpm; longer or shorter = /sections/N/bars or /form."""
+Typical asks: no drums (or chords, bass, melody) in a section = add that part to
+/sections/N/mute, leaving its chords as they are; bring it back = take it out of the
+mute list; happier or sadder overall = /mode (major or minor): the chords follow by
+themselves, so replace /mode alone; brighter = melody up an octave, higher energy,
+brighter chords or instrument; bigger = more energy (0.8 or more plays full), a fuller
+drum pattern, unmute parts, a fill or build before it; darker or sadder = minor chords,
+lower melody; simpler or sparser = mute parts, lower energy (0.4 or less plays sparse);
+faster or slower = /bpm; longer or shorter = /sections/N/bars or /form."""
 
 
 def system_prompt(plan: SongPlan) -> str:

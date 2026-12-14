@@ -19,10 +19,18 @@ from staccato.config import Settings
 from staccato.realize import realize
 from staccato.schema import Mix, SongPlan, load_plan
 from staccato.schema.models import PatchOp
-from staccato.schema.patch import apply_patch, changed_paths, melody_cleanup, scope_problems
+from staccato.schema.patch import (
+    apply_ops,
+    apply_patch,
+    changed_paths,
+    form_cleanup,
+    melody_cleanup,
+    scope_problems,
+)
 from staccato.session.model import Clip, Note, Session, Track
 from staccato.studio.backend import Backend, MidiFileBackend
 from staccato.verify import Report, verify
+from staccato.verify.style import _in_key, in_key_alternative
 
 
 @dataclass
@@ -69,13 +77,44 @@ def rebuild_changed(current: Session, old: SongPlan, new: SongPlan, seed: int) -
 def revise_plan(plan: SongPlan, ops: list[PatchOp], target: str) -> SongPlan:
     """Apply a revision: every op inside `target`, the result valid. Raises ValueError
     (or pydantic's ValidationError) with what is wrong."""
-    problems = scope_problems(plan.model_dump(mode="json"), ops, target)
+    old = plan.model_dump(mode="json")
+    problems = scope_problems(old, ops, target)
     if problems:
         raise ValueError("; ".join(problems))
-    new = apply_patch(plan, melody_cleanup(plan, ops))
+    new = SongPlan.model_validate(form_cleanup(old, apply_ops(old, melody_cleanup(plan, ops))))
     if new == plan:
         raise ValueError("the patch changes nothing")
+    if not any(op.path.startswith("/sections") and "/chords" in op.path for op in ops):
+        new = follow_mode(plan, new)
     return follow_request(plan, new)
+
+
+def _same_degree(rn: str, key: str, mode: str) -> str:
+    """The key's own chord on the degree, except that a diminished seventh-degree chord
+    (minor's VII, moved to major) becomes V: it leads home the same way, and sounds it."""
+    chord = in_key_alternative(rn, key, mode)
+    if chord.startswith("vii") and ("o" in chord or "ø" in chord):
+        return "V7" if "7" in rn else "V"
+    return chord
+
+
+def follow_mode(old: SongPlan, new: SongPlan) -> SongPlan:
+    """When a revision switches the song between major and minor ("make it happier")
+    and leaves the chords alone, each chord the new key does not hold becomes the one it
+    builds on the same degree: i in minor is I in major. One path, /mode, can then make
+    the change, and the progression keeps its shape. A melody's tunes are scale degrees,
+    so they follow by themselves."""
+    if new.mode == old.mode:
+        return new
+    sections = []
+    for s in new.sections:
+        chords = [
+            c if _in_key(c.rn, new.key, new.mode)
+            else c.model_copy(update={"rn": _same_degree(c.rn, new.key, new.mode)})
+            for c in s.chords
+        ]  # fmt: skip
+        sections.append(s.model_copy(update={"chords": chords}))
+    return SongPlan.model_validate(new.model_copy(update={"sections": sections}).model_dump())
 
 
 @dataclass
