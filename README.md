@@ -9,8 +9,15 @@ Under the hood, a language model makes the musical decisions and plain Python ch
 them against music theory before writing anything. The output is multi-track MIDI,
 built through an MCP server I wrote, so it isn't tied to any one DAW.
 
+**Listen:** [the gallery](https://atharv-r.github.io/staccato/) plays songs it made, with
+a piano roll and a note on how each one was made. There's also a
+[blind listening test](https://atharv-r.github.io/staccato/listen/), about 15 minutes,
+where you pick between two melodies over the same song without knowing which is which.
+If you take it, I'd love your result line; an issue on this repo is the easiest way
+to send it.
+
 The chat agent, the planner, the reviser and the evals are all working. Next up is a
-demo video and a refreshed gallery.
+demo video.
 
 ## Results
 
