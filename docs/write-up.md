@@ -1,147 +1,169 @@
-# Staccato: an AI producer you talk to, with music theory in the loop
+# Staccato: building an AI music producer on a small local model
 
-Staccato turns the song in your head into multi-track MIDI through a conversation. You
-describe it ("something chill to study to, kind of rainy"), listen, and keep talking
-("a little faster, and add a soft melody on top", "go back, I liked it before") until
-it's the one you meant. You don't need any production knowledge. Every version you hear
-has passed music-theory checks, and the session is built through an MCP server of my
-own, so the same song can land in a .mid file, the browser, or a DAW.
+Staccato is a music producer you talk to. You tell it what you're after ("something
+chill to study to, kind of rainy"), listen to what it makes, and keep going ("a little
+faster, and add a soft melody on top", "go back, I liked it before") until it sounds
+right. You don't need to know anything about production. Each version is checked
+against music theory before you hear it, and the song is built through an MCP server I
+wrote, so it can end up as a .mid file, in the browser, or in a DAW.
 
-It runs on a 9B model on my laptop (qwen3.5:9b through Ollama) and costs nothing. The
-interesting part isn't that an LLM can write music. It's what it took to make a
-small model reliable enough to trust, and how to measure that honestly.
+All of it runs on my laptop, on qwen3.5:9b through Ollama, so it costs nothing to use.
+Getting a model that small to write music was the easy part. Most of my time went into
+making its output reliable, and then into measuring that without fooling myself. This
+write-up is mostly about those two things.
 
-## The core decision: the model decides, code checks and plays
+## Letting the model decide and code do the arithmetic
 
-LLMs know music theory, but they slip when executing it. Across 64 bars a model will
-spell a B♭ chord with a B natural, leave a section a bar short, or let a melody drift
-out of key. Turning "VI in D minor" into MIDI pitches 58, 62 and 65 is arithmetic, and
-code does arithmetic right every time, instantly and for free.
+Language models know a lot of music theory, but they make small mistakes when they
+apply it. Over 64 bars, a model will spell a B♭ chord with a B natural, leave a section
+a bar short, or let a melody wander out of key. Working out that "VI in D minor" means
+MIDI pitches 58, 62 and 65 is just arithmetic, and code gets that right every time.
 
-So the model writes a **song plan**, not notes: key, tempo, sections, chords as Roman
-numerals, a groove and instrument for each part, and the melody in scale degrees. The
-plan is a Pydantic schema, which gives the model a JSON Schema to follow and gives me
-exact field errors when it doesn't. Code then checks the plan against seven rules and
-plays it: chord voicings that move each voice to the nearest note, bass lines, genre
-drum patterns, fills into each section, and a fuller arrangement where the energy rises.
+So the model never writes notes. It writes a song plan: the key, tempo, sections,
+chords as Roman numerals, a groove and an instrument for each part, and the melody as
+scale degrees. The plan is defined in Pydantic, so the model gets a JSON Schema to
+follow, and I get exact field errors when it doesn't follow it. Code then checks the
+plan against seven rules and turns it into notes. That covers voicing the chords so
+each voice moves as little as possible, writing the bass line and drums for the genre,
+adding fills into each section, and filling out the arrangement when the energy goes
+up.
 
-The rules come in two tiers, because theory describes conventions, not laws:
+Music theory is a set of conventions, and people break them on purpose all the time,
+so the rules come in two kinds. Two hard rules always apply: the plan has to fit its
+genre, and it has to do what you asked (ask for 80 BPM and you get 80). The other five
+are style rules: staying in key, cadences, melodic leaps, how the melody sits against
+the chords, and voice leading. A plan can break any of those, as long as it says so and
+gives a reason, or your request asked for the break. If it breaks one without saying
+so, I treat that as a mistake and send it back.
 
-- **Hard rules always apply:** the plan fits the genre, and it honours the request (if
-  you asked for 80 BPM, you get 80).
-- **Style rules can be broken on purpose:** staying in key, cadences, melodic leaps,
-  melody against the chords, voice leading. A break passes if the plan declares it with
-  a reason, or if your request asked for it. An undeclared break is treated as an
-  accident and sent back.
+A side benefit is that I always know whose bug it is. If the plan breaks a rule, the
+model got it wrong. If the notes come out wrong, the bug is in my code.
 
-This split also tells me who made a mistake. A broken rule in the plan is the model's
-error. A wrong note in the output is a bug in my realizer.
+## Getting a 9B model to 90%
 
-## Making a 9B model reliable
+On its first try, the model writes a fully valid plan only 19% of the time. Across the
+99 prompts in my eval, the system still ends up with a correct song 90% of the time.
+The difference comes from four things around the model.
 
-On its first try, the model produces a fully valid plan only **19%** of the time. The
-system succeeds on **90%** of 99 eval prompts anyway, because of the loop around it:
+1. The reply has to match the plan's JSON Schema, so it's always well-formed JSON.
+2. Code fixes the bookkeeping mistakes small models keep making: a section defined
+   twice, chords that don't add up to the bars they're in, a melody written as note
+   names instead of degrees, a song that's the wrong length. It then tells the model
+   what it changed. This turned out to matter more than anything else I did. Without
+   it, success drops from 90% to 73%.
+3. When a check fails, the model gets the exact problem back: the rule, where it
+   happened, and how to fix it. A message like "in_key | A, chord 8: V uses C#, which
+   is not in D minor" usually gets fixed on the next try. A message like "invalid
+   chord" usually doesn't.
+4. If the retries run out, any remaining problem that comes with a ready-made fix gets
+   that fix applied automatically.
 
-1. **Structured output.** The reply is constrained to the plan's JSON Schema.
-2. **Code fixes the bookkeeping.** A section defined twice, chords that don't add up to
-   their bars, a melody written as note names instead of degrees, a song the wrong
-   length: code repairs these and tells the model what it changed. Turning this off
-   drops success from 90% to **73%**, the biggest single lever in the project.
-3. **Retries with exact problems.** Every failed check names the rule, the place, and a
-   fix. "in_key | A, chord 8: V uses C#, which is not in D minor" usually gets fixed
-   on the next try. "Invalid chord" doesn't.
-4. **Repair.** When retries run out, problems that come with a ready-made patch are
-   applied automatically.
+To check the model was earning its place, I also built a baseline with no LLM at all.
+It just picks a common chord progression for the genre. It passes every rule every
+time and scores 82%, which is respectable. But its songs have about a tenth of the
+variety, it handles only 33% of requests written in everyday words, and it never
+breaks a rule on purpose when asked to. The model has to beat it on success and on
+variety, and it does.
 
-A no-LLM baseline that picks a common progression for the genre passes every rule
-every time, and scores 82%. But it has a tenth of the variety, and it can't follow a
-request written in words (33%) or break a rule on purpose (0%). Beating it on success
-*and* variety is what justifies the model.
+## Changing a song
 
-## Changes are patches, not rewrites
+When you ask for a "brighter chorus", Staccato doesn't write a new song. The reviser
+asks the model for a JSON Patch (RFC 6902) aimed at one part of the plan, like
+`/sections/2`. Code throws out any edit outside that part, checks the new plan again,
+and rebuilds only the clips that changed. On 21 test changes, 95% pass the checks,
+stay inside their target and do what was asked. The median change takes 8 seconds.
 
-"Brighter chorus" doesn't regenerate the song. The reviser returns a JSON Patch
-(RFC 6902) aimed at one target, such as `/sections/2`. Any operation outside the target
-is rejected before it's applied, the patched plan is checked again, and only the clips
-that changed are rebuilt. On 21 test changes, **95%** pass every check, stay in scope
-and do what was asked, with a median of 8 seconds.
+Some requests can't be done in one place, so code finishes them off:
+- Removing the melody also clears each section's tune.
+- Cutting a section from the song's running order also deletes the section itself.
+- Switching from minor to major turns each chord that no longer fits into the matching
+  chord in the new key. That means "make it happier" only has to change the mode.
 
-Some changes touch more than one place by nature, so code finishes them. Removing the
-melody also clears each section's tune. Cutting a section from the song's order also
-removes its definition. Switching from minor to major rewrites each chord that leaves
-the key to the same-degree chord in the new key, so "make it happier" is a one-field
-change.
+## The agent
 
-## The agent: one constrained step per turn
+I didn't let the model call tools in a loop, because a 9B model isn't reliable enough
+for that. Instead, every message gets exactly one action, chosen by the model as JSON
+that has to match a schema: make a song, change it, undo, ask one short question, or
+just answer in words. Code then carries out the action.
 
-A 9B model can't be trusted to call tools in a loop. So each turn it picks one step,
-as JSON constrained to a schema: **make** a song, **change** it, **undo**, **ask** one
-short question, or **answer** in words. Code carries the step out. The constrained
-choice *is* the tool call.
+Code also covers the cases a small model tends to get wrong:
+- It can't try to change a song that doesn't exist yet.
+- It never asks two questions in a row.
+- If its reply can't be parsed, there's a fallback.
+- A message that asks for two things gets split into two separate changes.
+- Undo takes back everything one message changed.
 
-Code keeps it on the rails. There's nothing to change before a song exists, it never
-asks two questions in a row, and there's a fallback when the reply can't be read. A
-message asking for two things becomes two changes. Undo takes back everything one
-message changed. And the reply after a change is written by code from what actually
-happened, so the agent never claims a change that failed.
+After a song is made or changed, the reply you see is written by code from what
+actually happened, not by the model. So it never tells you it made a change that
+failed.
 
-## Measuring a conversation
+## Testing whether a conversation works
 
-Per-request metrics don't tell you whether a conversation works. So I wrote simulated
-people. Each has a persona, an opening line, and a song in mind that code can check:
-genre, mode, key, tempo range, melody or not, instruments, what the intro leaves out,
-and length. A model plays the person. Each turn it's told what is still wrong (never
-the plan itself) and asks for it in its own words. A conversation **gets there** when
-everything is right within 8 turns. I also count needless questions, failed changes,
-and regressions (something right going wrong later).
+Scoring each request on its own doesn't tell you whether talking to the agent actually
+gets you the song you want. So I wrote simulated people. Each one has a persona, an
+opening line, and a song in mind that code can check: genre, major or minor, key, a
+tempo range, whether there's a melody, which instruments, what the intro leaves out,
+and the length.
 
-The trap is tuning against your own test. I improved the agent while watching 12
-development conversations (83% at the end), so I treat that number as optimistic and
-measure with **held-out rounds**:
+A model plays each person. On every turn it's told what's still wrong (but never shown
+the plan) and asks for it in its own words. A conversation succeeds if everything is
+right within 8 turns. I also count unnecessary questions, failed changes, and
+regressions, where something that was right goes wrong later.
 
-- **Round 1:** 12 new people, run once: 9 of 12, with **20 failed changes**. Reading
-  the failures showed three general bugs, none specific to a scenario. Asking for
-  something the song already did produced a misleading "I couldn't". Two asks in a
-  question ("…faster? Also, could you…") weren't split. And the first song ignored
-  instruments the request named ("organ chords").
-- **Round 2:** after fixing those, 12 more new people, run once: **11 of 12**, with **2
-  failed changes**.
+The risk with an eval like this is tuning the agent to the test. I improved the agent
+while watching 12 development conversations, and it got 10 of them by the end. I
+don't trust that number much, so the real measurement uses held-out rounds of people
+the agent has never seen.
 
-Round 1 is now spent, because I've read it and fixed against it. Only the newest round
-gets quoted. Two caveats: 12 conversations is a small sample (one conversation moves
-the score 8 points), and the simulated person is the same 9B model, which sometimes
-contradicts itself. Round 2's one failure was a vague person ("idk something good")
-whose target was pop, but who never said so.
+- **Round 1.** 12 new people, run once. 9 of 12 got their song, with 20 failed changes
+  along the way. Reading the failures turned up three bugs, none of them specific to
+  one person. When someone asked for something the song already did, the agent said
+  "I couldn't" and confused them. Two requests in one message weren't split when the
+  first ended in a question mark ("…faster? Also, could you…"). And the first version
+  of a song ignored instruments the person had named, like "organ chords".
+- **Round 2.** After fixing those, 12 more new people, run once. 11 of 12 got their
+  song, with 2 failed changes.
+
+Once I've read a round's failures and fixed them, that round is used up, so I only
+quote the newest one. Two caveats. Twelve conversations is a small sample, and one
+conversation moves the score by 8 points. And the simulated person is played by the
+same 9B model, which sometimes contradicts itself. The one failure in round 2 was a
+person who said "idk something good", was supposed to want pop, and never said so.
 
 ## Melody
 
-At first, code developed a short motif across the song. Now the model can write each
-section's melody note by note in a compact notation (`3:1 5:1 6:2 | 5:3 r:1`). Code
-checks that every bar adds up and fixes unsingable leaps by moving notes an octave. In
-a blind A/B test on 14 songs, the model's melody was preferred 13 times out of 14. But
-the only listener was me, so this is a signal, not evidence. Outside listeners are
-next.
+At first, code took a short motif from the plan and developed it across the song. Now
+the model can write each section's melody note by note, in a compact notation like
+`3:1 5:1 6:2 | 5:3 r:1`. Code checks that every bar adds up and fixes leaps that would
+be hard to sing by moving notes up or down an octave.
 
-A melody is opt-in. Many people want just the beat, so a song is drums, bass and chords
-unless the request asks for a melody, and "no melody" or "I'll play the lead" mean a
+I ran a blind A/B test on 14 songs, each played once with the model's melody and once
+with code's, in random order. I preferred the model's melody 13 times. I was the only
+listener, though, so I'd call that encouraging and leave it there until other people
+have taken the test.
+
+Melody is optional. A lot of people just want a beat, so a song is drums, bass and
+chords unless you ask for a melody. "No melody" or "I'll play the lead" both get you a
 beat.
 
-## What didn't work, or isn't there yet
+## What doesn't work yet
 
-- **Speed.** The median time from request to song is 69 s, over my 60 s target. A
-  hosted model is the likeliest fix, but I haven't measured it.
-- **Breaking rules on purpose** succeeds on only 5 of 10 prompts. All five misses play
-  it safe: the model writes a correct, conventional plan and never makes the break that
-  was asked for ("a chromatic chord outside the key", "leaps bigger than an octave").
-- **One model.** Every number here is from qwen3.5:9b. A comparison with hosted models
-  is planned.
-- **MIDI only,** in three genres (lo-fi, pop, house). Sound comes from a General MIDI
-  SoundFont, so it shows the composition, not the production.
+- **Speed.** The median time from request to song is 69 seconds, and I was aiming for
+  under 60. A hosted model would probably get there, but I haven't measured it.
+- **Breaking rules on request.** This works on only 5 of 10 prompts. In all five
+  misses, the model writes a perfectly conventional plan and simply doesn't make the
+  break, whether that's "a chromatic chord outside the key" or "leaps bigger than an
+  octave".
+- **Only one model.** Every number here comes from qwen3.5:9b. I'm planning to compare
+  it with hosted models.
+- **MIDI only,** in three genres (lo-fi, pop and house). The audio comes from a General
+  MIDI SoundFont, so it's a fair test of the songwriting and arrangement, but it
+  doesn't sound like a finished production.
 
 ## Stack
 
-Python with uv, Pydantic v2, pretty_midi, FluidSynth, the MCP Python SDK (13 tools to
-open, read, edit, revise, verify, undo and export a song), FastAPI for the local web
-app, pytest (750+ tests), and any OpenAI-compatible model API through a small client of
-my own. Every run is logged as JSON, so every number above can be regenerated with one
-command.
+Python with uv, Pydantic v2, pretty_midi and FluidSynth. The MCP server uses the MCP
+Python SDK and has 13 tools to open, read, edit, revise, verify, undo and export a
+song. The local web app runs on FastAPI. There are over 750 pytest tests. Model calls
+go through a small client I wrote for any OpenAI-compatible API. Every run is logged
+as JSON, so each number in this write-up can be regenerated with one command.
