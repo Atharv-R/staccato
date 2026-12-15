@@ -9,7 +9,8 @@ Only clear, explicit phrases are read. "Sad but hopeful" is left to the model.
 A melody is opt-in: many people want just the beat (drums, bass and chords), so the
 song gets one only when the request names it (a melody, a hook, a lead, a topline, a
 riff, something to sing or hum along to). "Tune" does not count: "a house tune" is a
-track.
+track. Nor does a melody turned down ("no melody") or one the person will play or sing
+themselves ("I'll play the lead", "a beat to rap over").
 """
 
 import re
@@ -47,9 +48,25 @@ def explicit_asks(text: str) -> dict:
     return asks
 
 
+# A melody turned down ("no melody", "without a lead", "don't want a hook"), or one the
+# person will play or sing themselves ("I'll play the lead", "a beat to rap over"):
+# words that name a melody but ask for a beat.
+_MELODY_WORD = r"(?:melod\w*|hooks?|leads?|lead line|topline|top line|riffs?|vocals?)"
+NO_MELODY = re.compile(
+    r"\b(?:no|without|minus|skip|leave\s+out|(?:do\s+not|don'?t|doesn'?t)\s+"
+    r"(?:want|need|add|include)|not)\s+(?:a\s+|an\s+|any\s+|the\s+)?(?:[\w-]+\s+)?"
+    rf"{_MELODY_WORD}\b"
+    r"|\b(?:i'?ll|i\s+will|i'?m\s+going\s+to|i\s+want\s+to|i\s+can)\s+"
+    r"(?:play|sing|write|add|do|record)\s+(?:the\s+|a\s+|my\s+own\s+|my\s+)?(?:[\w-]+\s+)?"
+    rf"{_MELODY_WORD}\b"
+    r"|\b(?:sing|rap)\s+over\b",
+    re.IGNORECASE,
+)
+
+
 def wants_melody(text: str) -> bool:
     """Whether the request asks for a melody, rather than just a beat."""
-    return bool(MELODY.search(text))
+    return bool(MELODY.search(NO_MELODY.sub(" ", text)))
 
 
 # --- sounds the request binds to a part --------------------------------------------------

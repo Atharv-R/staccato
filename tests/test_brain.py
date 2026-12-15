@@ -81,6 +81,13 @@ def test_explicit_asks(text, asks):
         ("a catchy hook over a four on the floor beat", True),
         ("house in E minor, dark and pulsing", False),  # "pulsing" is not "sing"
         ("a deep house tune", False),  # a tune here is a track
+        ("lofi, Bb major, 72 bpm, rhodes chords, no melody", False),
+        ("a loop in E minor. No melody please, I'll play the lead.", False),
+        ("a house beat without a lead", False),
+        ("I don't want a flute melody, just drums and chords", False),
+        ("a pop beat I can sing over", False),  # they sing: the song is the backing
+        ("no drums in the intro, and a sax melody", True),  # "no" is about the drums
+        ("a melody, but no hook in the chorus", True),
     ],
 )
 def test_a_melody_is_only_written_when_asked_for(text, melody):
