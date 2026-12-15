@@ -102,9 +102,14 @@ DEVELOPMENT = (
     "development score: people it has never met would likely do somewhat worse."
 )
 HELD_OUT = (
-    "These {n} people were written after the agent was finished, and each conversation "
-    "was run once: nothing in the agent was changed after seeing them. This is the score "
-    "to quote."
+    "These {n} people were written before the agent's latest changes were tried, and each "
+    "conversation was run once: nothing in the agent was changed after seeing them. This "
+    "is the score to quote."
+)
+SPENT = (
+    "These {n} people were held out and run once, then their failures were read and the "
+    "agent was changed to fix them, so they are spent: a later round measures those "
+    "changes on people the agent has never met."
 )
 
 
@@ -290,8 +295,10 @@ def write_report(
     seed: int = 7,
     revision_cases: list[RevisionCase] | None = None,
     scenarios: list[Scenario] | None = None,
-    held_out: list[Scenario] | None = None,
+    held_out: dict[int, list[Scenario]] | None = None,
 ) -> list[Summary]:
+    """`held_out` maps each round of held-out people to them; the newest round is the
+    score to quote, and the ones before it are spent."""
     sums = summaries(cases, results_dir, seed)
     text = render(cases, sums)
     extra: list[str] = []
@@ -303,12 +310,13 @@ def write_report(
         chats = chat_summaries(scenarios, Path(results_dir) / "chats")
         if chats:
             extra += render_chats(scenarios, chats)
-    if held_out:
-        chats = chat_summaries(held_out, Path(results_dir) / "chats_heldout")
+    newest = max(held_out or {0: []})
+    for n, people in sorted((held_out or {}).items(), reverse=True):  # newest first
+        chats = chat_summaries(people, Path(results_dir) / "chats_heldout" / f"round{n}")
         if chats:
             extra += render_chats(
-                held_out, chats, "Conversations, held out",
-                "eval/conversations_heldout.jsonl", HELD_OUT,
+                people, chats, f"Conversations, held out (round {n})",
+                f"eval/heldout/round{n}.jsonl", HELD_OUT if n == newest else SPENT,
             )  # fmt: skip
     if extra:
         # These go before the method notes, after the planner's misses.

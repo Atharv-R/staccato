@@ -144,10 +144,14 @@ def _eval(args, settings) -> int:
         if args.model:
             settings = settings.model_copy(update={"model": args.model})
         ids = args.ids.split(",") if args.ids else None
-        source = Path(args.heldout_scenarios if args.heldout else args.scenarios)
+        if args.heldout:
+            source = Path(args.heldout_dir) / f"round{args.heldout}.jsonl"
+            folder = results / "chats_heldout" / f"round{args.heldout}"
+        else:
+            source, folder = Path(args.scenarios), results / "chats"
         chosen = [s for s in load_scenarios(source) if not ids or s.id in ids]
         label = label_for(settings.model) + (f"-{args.label}" if args.label else "")
-        out = results / ("chats_heldout" if args.heldout else "chats") / f"{label}.jsonl"
+        out = folder / f"{label}.jsonl"
         person = args.user_model or settings.model
         print(
             f"Conversation eval: {len(chosen)} people, played by {person}, talking to "
@@ -179,13 +183,13 @@ def _eval(args, settings) -> int:
         run_baseline(cases, out, settings.seed)
         print(f"Baseline: {len(cases)} template songs -> {out}")
     if args.eval_command in ("run", "revisions", "chats", "baseline", "report"):
-        from staccato.eval.chats import load_scenarios
+        from staccato.eval.chats import load_rounds, load_scenarios
         from staccato.eval.report import write_report
         from staccato.eval.revisions import load_revision_cases
 
         revision_cases = load_revision_cases(Path(args.revisions))
         scenarios = load_scenarios(Path(args.scenarios))
-        held_out = load_scenarios(Path(args.heldout_scenarios))
+        held_out = load_rounds(Path(args.heldout_dir))
         for s in write_report(
             cases, results, Path(args.out), settings.seed, revision_cases, scenarios, held_out
         ):
@@ -425,8 +429,8 @@ def main(argv: list[str] | None = None) -> None:
     ev_chat.add_argument("--label", help="a name for this run, kept apart from other runs")
     ev_chat.add_argument("--max-turns", type=int, default=8)
     ev_chat.add_argument(
-        "--heldout", action="store_true",
-        help="the held-out people, run once to measure (never to tune against)",
+        "--heldout", type=int, metavar="ROUND",
+        help="a round of held-out people (eval/heldout/roundN.jsonl), run once to measure",
     )  # fmt: skip
     ev_sub.add_parser("baseline", help="score the no-LLM template baseline (seconds)")
     ev_lis = ev_sub.add_parser(
@@ -443,7 +447,7 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--out", default="eval/RESULTS.md")
         p.add_argument("--revisions", default="eval/revisions.jsonl")
         p.add_argument("--scenarios", default="eval/conversations.jsonl")
-        p.add_argument("--heldout-scenarios", default="eval/conversations_heldout.jsonl")
+        p.add_argument("--heldout-dir", default="eval/heldout")
 
     args = parser.parse_args(argv)
 

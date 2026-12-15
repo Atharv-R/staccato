@@ -15,6 +15,7 @@ from staccato.eval.chats import (
     Target,
     Turn,
     converse,
+    load_rounds,
     load_scenarios,
     needs,
 )
@@ -24,7 +25,8 @@ from staccato.schema import load_plan
 
 ROOT = Path(__file__).parent.parent
 SCENARIOS = load_scenarios(ROOT / "eval" / "conversations.jsonl")
-HELD_OUT = load_scenarios(ROOT / "eval" / "conversations_heldout.jsonl")
+ROUNDS = load_rounds(ROOT / "eval" / "heldout")
+HELD_OUT = ROUNDS[max(ROUNDS)]  # the newest round
 HOUSE = load_plan(ROOT / "examples" / "plans" / "good" / "house_a_minor_after_hours.json")
 
 
@@ -58,7 +60,9 @@ class Tools:
 # --- the people ------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("people", [SCENARIOS, HELD_OUT], ids=["development", "held_out"])
+@pytest.mark.parametrize(
+    "people", [SCENARIOS, *ROUNDS.values()], ids=["development", *(f"round{n}" for n in ROUNDS)]
+)
 def test_every_person_wants_a_song_staccato_can_make(people):
     assert len(people) == 12 and {s.target.genre for s in people} == {"lofi", "pop", "house"}
     for s in people:
@@ -69,9 +73,12 @@ def test_every_person_wants_a_song_staccato_can_make(people):
             assert not s.target.melody_instruments, s.id
 
 
-def test_the_held_out_people_are_new():
-    assert all("-h" in s.id for s in HELD_OUT) and all("-c" in s.id for s in SCENARIOS)
-    assert not {s.opening for s in HELD_OUT} & {s.opening for s in SCENARIOS}
+def test_every_held_out_person_is_new():
+    held = [s for people in ROUNDS.values() for s in people]
+    assert all("-h" in s.id for s in held) and all("-c" in s.id for s in SCENARIOS)
+    assert len({s.id for s in held}) == len(held)
+    openings = [s.opening for s in held] + [s.opening for s in SCENARIOS]
+    assert len(set(openings)) == len(openings)
 
 
 def test_needs_say_what_is_right_and_wrong():
@@ -185,16 +192,19 @@ def test_the_report_has_a_conversations_section(tmp_path):
     assert "- lofi-c03, “make me something”: still wrong after 1 turns: genre" in text
 
 
-def test_held_out_runs_get_their_own_section(tmp_path):
-    folder = tmp_path / "results" / "chats_heldout"
-    folder.mkdir(parents=True)
+def test_each_round_gets_a_section_and_only_the_newest_is_quoted(tmp_path):
+    first, second = ROUNDS[1], ROUNDS[1][:6]  # any two lists of people will do
     turn = Turn(said="hi", action="make", reply="", right=["genre"], seconds=30)
-    run = ChatRun(id=HELD_OUT[0].id, model="m", user_model="m", success=True, turns=[turn])
-    (folder / "fake_model.jsonl").write_text(run.model_dump_json() + "\n")
+    for n, people in ((1, first), (2, second)):
+        folder = tmp_path / "results" / "chats_heldout" / f"round{n}"
+        folder.mkdir(parents=True)
+        run = ChatRun(id=people[0].id, model="m", user_model="m", success=True, turns=[turn])
+        (folder / "fake_model.jsonl").write_text(run.model_dump_json() + "\n")
     out = tmp_path / "RESULTS.md"
     cases = load_cases(ROOT / "eval" / "prompts.jsonl")
-    write_report(cases, tmp_path / "results", out, scenarios=SCENARIOS, held_out=HELD_OUT)
+    write_report(cases, tmp_path / "results", out, held_out={1: first, 2: second})
     text = out.read_text()
-    assert "## Conversations, held out" in text and "| `fake_model` | 1/12 | **100%** |" in text
+    newest, spent = text.index("held out (round 2)"), text.index("held out (round 1)")
+    assert newest < spent and "| `fake_model` | 1/6 | **100%** |" in text
+    assert text.count("the score to quote") == 1 and "they are spent" in text[spent:]
     assert "## Conversations\n" not in text  # no development runs here
-    assert "the score to quote" in text

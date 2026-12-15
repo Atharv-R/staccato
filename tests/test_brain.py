@@ -107,6 +107,38 @@ def test_a_beat_prompt_shows_no_melody():
 # --- the loop ---------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "text, named",
+    [
+        ("house in G minor at 122 BPM, organ chords, drums out of the intro",
+         {"chords": "organ", "intro_without": ["drums"]}),
+        ("a ballad with piano chords and a melody on flute",
+         {"chords": "grand_piano", "melody": "flute"}),
+        ("a happy pop song with a trumpet melody", {"melody": "trumpet"}),
+        ("a synth lead over electric piano chords",
+         {"chords": "electric_piano", "melody": "saw_lead"}),
+        ("synth chords, and an intro without the bass", {"chords": "poly_pad",
+         "intro_without": ["bass"]}),
+        ("a beat with piano", {}),  # piano for which part? the model decides
+        ("chill vibes, lead me home", {}),
+    ],
+)  # fmt: skip
+def test_sounds_named_for_a_part(text, named):
+    from staccato.brain.request import named_sounds
+
+    assert named_sounds(text) == named
+
+
+def test_named_sounds_are_set_on_the_first_song(settings):
+    text = BEAT + ", organ chords, no drums in the intro"
+    result = make_plan(text, settings, ScriptedModel(plan_text()))
+    assert result.passed and result.plan.parts.chords.instrument == "organ"
+    intro = next(s for s in result.plan.sections if s.name == result.plan.form[0])
+    assert "drums" in intro.mute
+    fixes = " ".join(result.record.code_fixes)
+    assert "set the chords to organ" in fixes and "left drums out of the intro" in fixes
+
+
 def test_passes_first_time(settings):
     model = ScriptedModel(plan_text())
     result = make_plan(REQUEST, settings, model)

@@ -34,7 +34,7 @@ from staccato.brain import planner
 from staccato.brain.llm import ChatModel
 from staccato.brain.request import GENRES as GENRE_WORDS
 from staccato.config import Settings
-from staccato.library import Library, Say, change_song, make_song
+from staccato.library import Library, Say, Unchanged, change_song, make_song
 from staccato.log import RunRecord, append_run, cost_usd
 from staccato.schema import SongPlan
 from staccato.schema.models import Strict
@@ -49,9 +49,12 @@ VERBS = (
     "unmute|cut|bring|move|double|shorten|lengthen|try|switch|replace|set|"
     "transpose|simplify|brighten|darken|thin|fill|extend|repeat|end|start|open|close"
 )
+# A polite lead-in may come between the joint and the verb: "…? Also, could you change…",
+# ", and please make…".
+POLITE = r"(?:(?:also|and|then),?\s+)?(?:(?:can|could|would|will)\s+you\s+)?(?:please,?\s+)?"
 SPLIT = re.compile(
-    rf"\s*(?:,\s*and\s+|\s+and\s+(?:then\s+)?|;\s*|,\s*(?:then\s+)?|"
-    rf"[.!]\s+(?:also\s+|and\s+|then\s+|please\s+)?)(?=(?:{VERBS})\b)",
+    rf"\s*(?:,\s*and\s+{POLITE}|\s+and\s+(?:then\s+)?{POLITE}|;\s*{POLITE}|"
+    rf",\s*(?:then\s+)?|[.!?]\s+{POLITE})(?=(?:{VERBS})\b)",
     re.IGNORECASE,
 )
 GENRES = {"lofi": "lo-fi", "pop": "pop", "house": "house"}
@@ -169,8 +172,8 @@ def describe(plan: SongPlan) -> str:
     return "\n".join(lines)
 
 
-def song_line(plan: SongPlan) -> str:
-    """What a new song is, for the person: plain words, no plan fields."""
+def about(plan: SongPlan) -> str:
+    """The song in plain words: genre, key, tempo, length, sections and sounds."""
     seconds = round(plan.total_bars * 4 * 60 / plan.bpm)
     names = []
     for name in plan.form:
@@ -189,11 +192,19 @@ def song_line(plan: SongPlan) -> str:
     if melody is not None:
         sounds.append(f"a {melody.instrument.replace('_', ' ')} melody")
     line = (
-        f"Here's “{plan.title}”: {GENRES[plan.genre]} in {plan.key} {plan.mode} at "
-        f"{plan.bpm} BPM, about {seconds // 60}:{seconds % 60:02d} long "
-        f"({', '.join(names)}), with {_listed(sounds)}."
+        f"{GENRES[plan.genre]} in {plan.key} {plan.mode} at {plan.bpm} BPM, about "
+        f"{seconds // 60}:{seconds % 60:02d} long ({', '.join(names)}), with {_listed(sounds)}"
     )
-    if melody is None:
+    first = next(s for s in plan.sections if s.name == plan.form[0])
+    if first.mute:
+        line += f"; the {first.name} plays without the {_listed(list(first.mute))}"
+    return line
+
+
+def song_line(plan: SongPlan) -> str:
+    """What a new song is, for the person: plain words, no plan fields."""
+    line = f"Here's “{plan.title}”: {about(plan)}."
+    if plan.parts.melody is None:
         line += " There's no melody yet: say “add a melody” if you'd like one."
     return line + " Tell me anything you'd change."
 
@@ -347,6 +358,20 @@ class Agent:
         for change in changes:
             try:
                 info = self.change(chat.song, change, self.settings, self.library, say)
+            except Unchanged:
+                plan, _ = self.library.find(chat.song)
+                text = _done_text(done) + (
+                    f"Nothing changed for “{change}”: as far as I can tell, the song already "
+                    f"does that. Right now it's {about(plan)}. Tell me what sounds different "
+                    "from what you want, and I'll change that."
+                )
+                return Message(
+                    role="assistant",
+                    text=text.strip(),
+                    action="change",
+                    song=chat.song,
+                    failed=[change],
+                )
             except RuntimeError:
                 text = _done_text(done)
                 text += (
@@ -408,7 +433,7 @@ def _remake(chat: Chat, genre: str) -> str:
 def split_changes(text: str) -> list[str]:
     """A change asking for two things, as two changes: the reviser makes one at a time,
     and a model often passes "faster and add a melody" whole."""
-    parts = [p.strip(" ,;.") for p in SPLIT.split(text) if p.strip(" ,;.")]
+    parts = [p.strip(" ,;.?!") for p in SPLIT.split(text) if p.strip(" ,;.?!")]
     return parts if len(parts) > 1 else [text]
 
 

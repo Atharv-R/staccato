@@ -357,3 +357,32 @@ def drop_melody(data: dict) -> list[str]:
             )
         ]
     return ["removed the melody: the request did not ask for one, so the song is a beat"]
+
+
+def apply_sounds(data: dict, named: dict) -> list[str]:
+    """Set the sounds the request named for a part (`named_sounds`): the chords' and the
+    melody's instrument, and the parts that sit out of the intro. Used by the planner
+    only, like drop_melody: a revision says its own sounds."""
+    parts = data.get("parts")
+    if not isinstance(parts, dict):
+        return []
+    fixes = []
+    for role in ("chords", "melody"):
+        part = parts.get(role)
+        want = named.get(role)
+        if want and isinstance(part, dict) and part.get("instrument") != want:
+            part["instrument"] = want
+            fixes.append(f"set the {role} to {want.replace('_', ' ')}, as the request names")
+    form, sections = data.get("form"), data.get("sections")
+    if named.get("intro_without") and isinstance(form, list) and isinstance(sections, list):
+        first = next(
+            (s for s in sections if isinstance(s, dict) and form and s.get("name") == form[0]),
+            None,
+        )
+        if first is not None:
+            mute = first.get("mute") if isinstance(first.get("mute"), list) else []
+            add = [r for r in named["intro_without"] if r not in mute and parts.get(r)]
+            if add:
+                first["mute"] = mute + add
+                fixes.append(f"left {' and '.join(add)} out of the {form[0]}, as the request asks")
+    return fixes

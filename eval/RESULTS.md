@@ -148,9 +148,32 @@ a well-formed plan; the rest are the verifiers' rules.
 - house-c03, “house in C minor, 124 BPM, piano chords”: got there in 2 turn(s)
 - house-c04, “make a beat”: still wrong after 8 turns: genre, tempo, melody
 
-## Conversations, held out
+## Conversations, held out (round 2)
 
-12 people in `eval/conversations_heldout.jsonl` (2 with a vague opening), each with a song in mind that code can check (genre, mode, key, tempo, melody, instruments, the intro, length). A model plays the person: it says the opening, then, each turn, asks for what is still wrong in its own words, or answers the agent's question. A conversation **gets there** when everything is right, within 8 turns. A question is needless when the opening already said enough; a regression is something right going wrong in a later turn. These 12 people were written after the agent was finished, and each conversation was run once: nothing in the agent was changed after seeing them. This is the score to quote.
+12 people in `eval/heldout/round2.jsonl` (2 with a vague opening), each with a song in mind that code can check (genre, mode, key, tempo, melody, instruments, the intro, length). A model plays the person: it says the opening, then, each turn, asks for what is still wrong in its own words, or answers the agent's question. A conversation **gets there** when everything is right, within 8 turns. A question is needless when the opening already said enough; a regression is something right going wrong in a later turn. These 12 people were written before the agent's latest changes were tried, and each conversation was run once: nothing in the agent was changed after seeing them. This is the score to quote.
+
+|  | Conversations | **Got there** | Turns, when it did | Right at the end | Questions (needless) | Failed changes | Regressions | Median s per turn |
+|---|---|---|---|---|---|---|---|---|
+| `ollama_qwen3.5_9b` | 12/12 | **92%** | 2.5 | 96% | 1 (0) | 2 | 3 | 58 |
+
+### Each conversation, `ollama_qwen3.5_9b`
+
+- lofi-h05, “something cozy for reading by the fireplace”: got there in 2 turn(s)
+- lofi-h06, “chill loop for my game's main menu, kinda nostalgic”: got there in 2 turn(s)
+- lofi-h07, “lofi, Bb major, 72 bpm, rhodes chords, no melody”: got there in 2 turn(s)
+- lofi-h08, “a gentle song that feels like missing someone”: got there in 3 turn(s)
+- pop-h05, “a song for our school dance video!! upbeat!!”: got there in 3 turn(s)
+- pop-h06, “light background music for a podcast, it shouldn't distract from the voices”: got there in 5 turn(s)
+- pop-h07, “pop in E major at 100 BPM with acoustic guitar chords and a piano melody”: got there in 1 turn(s)
+- pop-h08, “idk something good”: still wrong after 8 turns: genre, tempo
+- house-h05, “a calm, steady dance groove for the end of a workout class”: got there in 2 turn(s)
+- house-h06, “house in F minor, 126 BPM, piano chords, saw lead melody, 32 bars”: got there in 1 turn(s)
+- house-h07, “sunset rooftop party vibes, something groovy”: got there in 3 turn(s)
+- house-h08, “club”: got there in 3 turn(s)
+
+## Conversations, held out (round 1)
+
+12 people in `eval/heldout/round1.jsonl` (2 with a vague opening), each with a song in mind that code can check (genre, mode, key, tempo, melody, instruments, the intro, length). A model plays the person: it says the opening, then, each turn, asks for what is still wrong in its own words, or answers the agent's question. A conversation **gets there** when everything is right, within 8 turns. A question is needless when the opening already said enough; a regression is something right going wrong in a later turn. These 12 people were held out and run once, then their failures were read and the agent was changed to fix them, so they are spent: a later round measures those changes on people the agent has never met.
 
 |  | Conversations | **Got there** | Turns, when it did | Right at the end | Questions (needless) | Failed changes | Regressions | Median s per turn |
 |---|---|---|---|---|---|---|---|---|

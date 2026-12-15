@@ -18,6 +18,7 @@ wrong later.
 """
 
 import json
+import re
 import statistics
 import time
 from collections.abc import Callable
@@ -74,6 +75,15 @@ def load_scenarios(path: Path) -> list[Scenario]:
     if len({s.id for s in scenarios}) != len(scenarios):
         raise ValueError(f"{path}: every scenario needs a unique id")
     return scenarios
+
+
+def load_rounds(folder: Path) -> dict[int, list[Scenario]]:
+    """Each round of held-out people, by number: folder/round1.jsonl, round2.jsonl, …"""
+    rounds = {}
+    for path in folder.glob("round*.jsonl") if folder.exists() else []:
+        if m := re.fullmatch(r"round(\d+)", path.stem):
+            rounds[int(m.group(1))] = load_scenarios(path)
+    return rounds
 
 
 @dataclass

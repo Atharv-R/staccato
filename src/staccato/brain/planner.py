@@ -25,8 +25,8 @@ from staccato.brain.prompt import (
     schema_problems,
     system_prompt,
 )
-from staccato.brain.request import explicit_asks, wants_melody
-from staccato.brain.tidy import drop_melody, tidy
+from staccato.brain.request import explicit_asks, named_sounds, wants_melody
+from staccato.brain.tidy import apply_sounds, drop_melody, tidy
 from staccato.config import Settings
 from staccato.log import RunRecord, append_run, cost_usd, timed
 from staccato.schema import SongPlan
@@ -79,6 +79,7 @@ def check_reply(text: str, request: str, asks: dict, seed: int) -> Attempt:
     given = data.get("request") if isinstance(data.get("request"), dict) else {}
     data["request"] = {**given, **asks, "text": request}
     fixes = drop_melody(data) if asks.get("melody") is False else []
+    fixes += apply_sounds(data, named_sounds(request))
     fixes += tidy(data)
     tidied = json.dumps(data, ensure_ascii=False) if fixes else None
 

@@ -99,11 +99,22 @@ def make_song(text: str, settings: Settings, library: Library, say: Say) -> dict
     return library.save(song_id, result.plan, {"made": made(result.record)}, settings)
 
 
+NOTHING = "the patch changes nothing"  # studio.revise_plan's words
+
+
+class Unchanged(RuntimeError):
+    """The model's last try changed nothing: most often the song already does what was
+    asked ("put the chords on electric piano" when they are)."""
+
+
 def change_song(song_id: str, text: str, settings: Settings, library: Library, say: Say) -> dict:
     plan, _ = library.find(song_id)
     say(f"Asking {settings.model} for a change to “{plan.title}”…")
     result = reviser.revise(plan, text, settings, progress=progress(say, "passed every check"))
     if not result.passed:
+        last = result.record.issues_by_try[-1] if result.record.issues_by_try else []
+        if [i.get("message") for i in last] == [NOTHING]:
+            raise Unchanged("the model found nothing to change; the song may already be so")
         raise RuntimeError("no change passed every check; the song is unchanged")
     say(f"The model: {result.revision.message}")
     say("Rebuilding the clips that changed…")

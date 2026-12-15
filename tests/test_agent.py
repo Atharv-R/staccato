@@ -9,7 +9,7 @@ from test_brain import ScriptedModel
 from staccato.agent import Agent, Chat
 from staccato.agent.chat import describe, song_line
 from staccato.config import Settings
-from staccato.library import Library, slug
+from staccato.library import Library, Unchanged, slug
 from staccato.log import read_runs
 from staccato.schema import load_plan
 from staccato.studio import backend
@@ -43,10 +43,11 @@ class Tools:
     """Stand-ins for make_song and change_song: they save songs, and remember the asks.
     A change in `refuse` fails, as one that never passes the checks would."""
 
-    def __init__(self, refuse: tuple[str, ...] = ()):
+    def __init__(self, refuse: tuple[str, ...] = (), already: tuple[str, ...] = ()):
         self.made: list[str] = []
         self.changed: list[tuple[str, str]] = []
         self.refuse = refuse
+        self.already = already  # changes the song already does
 
     def make(self, text, settings, library, say):
         self.made.append(text)
@@ -56,6 +57,8 @@ class Tools:
     def change(self, song_id, text, settings, library, say):
         if text in self.refuse:
             raise RuntimeError("no change passed every check; the song is unchanged")
+        if text in self.already:
+            raise Unchanged("the model found nothing to change; the song may already be so")
         self.changed.append((song_id, text))
         plan, _ = library.find(song_id)
         new = plan.model_copy(update={"bpm": plan.bpm + 10})
@@ -112,6 +115,10 @@ def test_the_lead_in_is_one_short_sentence_and_markdown_is_dropped():
         ("add strings; remove the hats", ["add strings", "remove the hats"]),
         ("no drums in the intro please, just piano. also change electric piano to grand piano.",
          ["no drums in the intro please, just piano", "change electric piano to grand piano"]),
+        ("Can you make it faster? Also, could you change the chords to strings?",
+         ["Can you make it faster", "change the chords to strings"]),
+        ("I need a major key instead, and please change those chords to nylon guitar",
+         ["I need a major key instead", "change those chords to nylon guitar"]),
     ],
 )  # fmt: skip
 def test_two_changes_in_one_are_split(text, parts):
@@ -183,6 +190,24 @@ def test_a_change_that_fails_says_so_and_keeps_what_worked(settings, library):
     reply = agent.turn(chat, "faster, and add a choir")
     assert len(chat.songs) == 2  # the faster version stands
     assert reply.text.startswith("Did: make it faster. I couldn't “add a choir”")
+
+
+def test_asking_for_what_the_song_already_does_says_how_it_is_now(settings, library):
+    tools = Tools(already=("put the chords on electric piano",))
+    agent, _, _ = agent_with(
+        settings,
+        library,
+        step("make", request="house"),
+        step("change", changes=["put the chords on electric piano"]),
+        tools=tools,
+    )
+    chat = Chat()
+    agent.turn(chat, "house please")
+    reply = agent.turn(chat, "put the chords on electric piano")
+    assert len(chat.songs) == 1 and reply.failed == ["put the chords on electric piano"]
+    assert reply.text.startswith("Nothing changed for “put the chords on electric piano”")
+    assert "Right now it's house in A minor" in reply.text and "chords" in reply.text
+    assert "couldn't" not in reply.text
 
 
 def test_undo_takes_back_everything_one_message_changed(settings, library):
@@ -332,3 +357,28 @@ def test_naming_the_old_genre_too_still_starts_a_new_song(settings, library):
     agent.turn(chat, "a house track")
     reply = agent.turn(chat, "still too house. make it lo-fi")
     assert reply.action == "make" and tools.made[1].startswith("a lo-fi song:")
+
+
+@pytest.mark.parametrize(
+    "last_try, error",
+    [
+        (["the patch changes nothing"], "Unchanged"),
+        (["the patch changes nothing", "plan: sections defined but never played: outro"],
+         "RuntimeError"),
+        (["op 1 (replace /bpm) is outside the target /parts"], "RuntimeError"),
+    ],
+)  # fmt: skip
+def test_a_change_that_changes_nothing_is_told_apart(settings, library, monkeypatch, last_try,
+                                                    error):  # fmt: skip
+    from staccato.brain import revise as reviser
+    from staccato.library import change_song
+    from staccato.log import RunRecord
+
+    song = library.save(library.new_id("house"), HOUSE, {}, settings)["id"]
+    issues = [[{"stage": "revise", "message": m} for m in last_try]]
+    record = RunRecord(kind="revise", prompt="x", model="m", issues_by_try=issues)
+    fake = reviser.RevisionResult(HOUSE, None, None, None, record)
+    monkeypatch.setattr(reviser, "revise", lambda *a, **k: fake)
+    with pytest.raises(RuntimeError) as e:
+        change_song(song, "x", settings, library, lambda *a, **k: None)
+    assert type(e.value).__name__ == error
