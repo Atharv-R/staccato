@@ -1,20 +1,52 @@
 # Staccato
 
-An AI producer agent you talk to. Describe the song in your head ("lo-fi beat in D minor,
-80 BPM, sad but hopeful"), then shape it in plain English ("brighter chorus", "make it
-90 BPM") until it's the one you meant, with no production knowledge needed. Every step is
-checked against music theory and written as multi-track MIDI, through a DAW-neutral MCP
-session server.
+Staccato is an AI music producer you talk to. You describe the song you're hearing in
+your head, like "lo-fi beat in D minor, 80 BPM, sad but hopeful", and then keep
+adjusting it in normal language ("brighter chorus", "make it 90 BPM") until it sounds
+right. You don't need to know anything about production.
 
-Status: Foundation, contract, music engine (theory core, realizer, verifiers for 7
-rules), Studio (backends, session editing, MCP server), Brain (planner, reviser, and an
-eval of each against a no-LLM baseline), web player, musicality and chat agent blocks
-done. The agent got 11 of 12 held-out simulated people to their song (round 2, run once
-with no changes after; 10 of 12 on the 12 it was tuned on).
+Under the hood, a language model makes the musical decisions and plain Python checks
+them against music theory before writing anything. The output is multi-track MIDI,
+built through an MCP server I wrote, so it isn't tied to any one DAW.
+
+The chat agent, the planner, the reviser and the evals are all working. Next up is a
+demo video and a refreshed gallery.
+
+## Results
+
+Everything below runs on qwen3.5:9b, a 9B model, locally through Ollama, so it costs
+nothing. [eval/RESULTS.md](eval/RESULTS.md) has the full tables and explains how each
+number is measured.
+
+| What | Result |
+|---|---|
+| Requests that become a song passing every rule and giving what was asked (99 prompts) | **90%**, against 82% for a no-LLM template baseline with a tenth of the variety |
+| The same, without the code that fixes the model's bookkeeping | 73% |
+| Plain-English changes that pass, stay in scope and do what was asked (21 changes) | **95%**, median 8 s |
+| Simulated people, never seen before, talked to the song in their head within 8 turns | **11 of 12**, median 58 s a turn |
+| Blind A/B: the model's note-by-note melody preferred over code's (14 songs) | 13 of 14 (one listener, the author) |
+| Median time from request to song | 69 s (over the 60 s target) |
+
+```mermaid
+flowchart LR
+  you([You, in plain English]) --> agent[Chat agent<br/>make · change · undo · ask]
+  agent --> planner[Planner LLM<br/>writes the song plan]
+  agent --> reviser[Reviser LLM<br/>writes a JSON Patch]
+  planner --> checks{Code<br/>tidies, then checks<br/>7 theory rules}
+  reviser --> checks
+  checks -- "exact problems, retry" --> planner
+  checks -. retry .-> reviser
+  checks -- passes --> realizer[Realizer<br/>plan → MIDI notes]
+  realizer --> studio[MCP session server]
+  studio --> out([.mid · .wav · browser · any DAW])
+```
+
+A song only gets played once it passes the checks. I wrote up why it's built this way,
+how I measured it, and what didn't work in [docs/write-up.md](docs/write-up.md).
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/).
+You'll need [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync                                    # install dependencies into .venv
@@ -36,86 +68,107 @@ uv run pytest                              # run the tests
 uv run ruff check                          # lint
 ```
 
-For realistic playback, install FluidSynth, download a General MIDI SoundFont (.sf2),
-and set `soundfont:` in `config.yaml` to its path. Without one, Staccato uses a basic
-built-in synth (sine tones, no drums). You can also open any `.mid` in GarageBand.
+To make it sound decent, install FluidSynth, download a General MIDI SoundFont (.sf2),
+and point `soundfont:` in `config.yaml` at it. Without a SoundFont, Staccato falls back
+to a basic built-in synth that plays sine tones and no drums. Any `.mid` it writes also
+opens in GarageBand.
 
 ## The song plan
 
-Every part of Staccato works from one document, the song plan: key, tempo, sections,
-chords as Roman numerals, a groove and instrument for each part, the melody, and any
-rules broken on purpose. See `docs/writing-a-plan.md`.
+Everything in Staccato works off one JSON document, the song plan. It holds the key,
+tempo, sections, chords (as Roman numerals), a groove and instrument for each part, the
+melody, and any rules the song breaks on purpose. `docs/writing-a-plan.md` walks
+through it.
 
-A melody is opt-in. Many people want just the beat, so a song is drums, bass and chords
-unless the request asks for a melody (a melody, a hook, a lead, a topline, something to
-sing along to); "add a melody" later works too. When there is one, the model writes
-each section's melody out note by note, in a compact notation (scale degree and beats,
-bars split by `|`: `"3:1 5:1 6:2 | 5:3 r:1"`), so a chorus gets a tune of its own and
-any note can be changed later by asking. Code checks it (each bar adds up, no
-unsingable leaps) and fixes the arithmetic; a section without a tune plays the plan's
-short motif, developed.
+Melody is optional. A lot of people just want a beat, so by default a song is drums,
+bass and chords. You get a melody if you ask for one (a melody, hook, lead, topline,
+something to sing along to), or you can say "add a melody" later.
 
-Code turns the plan into notes, and arranges it the way a producer would: each section's
-energy decides how full it plays (a sparse intro, a chorus with extra percussion and a
-driving bass; each genre says how), and drum fills lead from one section into the next,
-from a light fill to a snare build and a beat of silence before a drop, with a crash
-where the genre uses one. Ghost notes and open hats at the end of each phrase keep the
-groove moving. Chords are played the genre's way (rolled lo-fi keys, driving pop eighths,
-syncopated house piano stabs), the chorus gets a hook of its own, the bass steps into
-new chords, and each genre has a feel: lo-fi leans behind the beat, house stays tight.
-A section's overrides change any of this for that section.
+When there is a melody, the model writes each section's part note by note in a short
+notation: scale degree and length in beats, with bars split by `|`, like
+`"3:1 5:1 6:2 | 5:3 r:1"`. That way the chorus can have its own tune, and you can ask
+for any single note to change. Code checks that every bar adds up and that there are no
+unsingable leaps, and fixes the arithmetic when it's off. A section without its own
+tune plays a developed version of the plan's short motif.
+
+Turning the plan into notes is all code, and I tried to make it arrange the way a
+producer would:
+
+- Each section plays as full as its energy calls for. An intro stays sparse, while a
+  chorus gets extra percussion and a busier bass line.
+- Drum fills lead into the next section. They range from a light fill to a snare build
+  with a beat of silence before a drop, plus a crash where the genre uses one.
+- Ghost notes, and open hats at the end of phrases, keep the groove from sounding
+  static.
+- Each genre plays chords its own way: rolled keys for lo-fi, driving eighths for pop,
+  syncopated piano stabs for house.
+- The chorus gets its own hook, and the bass walks into chord changes.
+- Each genre has its own timing feel. Lo-fi sits behind the beat; house stays tight.
+
+A section can override any of this.
 
 ## The planner
 
-`staccato make` sends the request to the model named in `config.yaml`, checks the plan it
-writes against the schema and every rule, and sends back the exact problems until it
-passes (up to `max_retries` more tries). If retries run out and every remaining problem
-has an automatic fix, the fixes are applied. Each run is logged in `runs/runs.jsonl`:
-problems per try, tokens, cost and time. Explicit asks in the request (tempo, key,
-genre, length) are read by code, so the model cannot change what was asked for. Code also
-fixes the bookkeeping the eval showed small models getting wrong (a section defined
-twice; chords that do not fit their bars; a song longer or shorter than asked) and logs
-each fix with the run.
+`staccato make` sends your request to whichever model `config.yaml` names, then checks
+the plan that comes back against the schema and every rule. If something fails, the
+model gets the exact problems back and tries again, up to `max_retries` times. If it
+still fails after that, but every remaining problem has an automatic fix, those fixes
+are applied. Each run is logged to `runs/runs.jsonl` with the problems on each try,
+tokens, cost and time.
 
-The default model runs locally and free through [Ollama](https://ollama.com):
+Anything you state outright (tempo, key, genre, length) is read by code, not by the
+model, so the model can't quietly change what you asked for. Code also fixes the
+bookkeeping mistakes the eval showed small models making, like defining a section
+twice, chords that don't fit their bars, or a song that's too long or too short. Each
+fix is logged with the run.
+
+The default model is free and runs locally through [Ollama](https://ollama.com):
 
 ```sh
 brew install ollama && brew services start ollama
 ollama pull qwen3.5:9b        # about 7 GB, in ~/.ollama/models; `ollama rm` removes it
 ```
 
-Hosted models use the same OpenAI-style API: set `model:` to `groq/...`, `gemini/...` or
-`openrouter/...` and put the key in `.env` (for example `GROQ_API_KEY=...`).
+Hosted models work through the same OpenAI-style API. Set `model:` to `groq/...`,
+`gemini/...` or `openrouter/...` and put the key in `.env` (for example
+`GROQ_API_KEY=...`).
 
 ## The reviser
 
-`staccato revise plan.json "brighter chorus"` asks the model for a small JSON Patch aimed
-at one target (here `/sections/2`, the chorus). Code refuses any op outside the target,
-applies the patch, checks explicit asks ("make it 90 BPM") and runs every rule again;
-problems go back to the model, as with the planner. The revised plan is saved as
-`plan-r1.json` and played. If the change moves the tempo, key or length the original
-request pinned, the request follows: the newest words win.
+`staccato revise plan.json "brighter chorus"` asks the model for a small JSON Patch
+aimed at one target, here `/sections/2`, the chorus. Code rejects any operation outside
+that target, applies the patch, checks anything you stated outright ("make it 90 BPM"),
+and runs every rule again. Problems go back to the model just like with the planner.
+The result is saved as `plan-r1.json` and played.
 
-Only the clips whose notes change are rebuilt: a brighter chorus rebuilds the chorus
-clips, and every other clip keeps its notes, including notes edited by hand in the
-Studio.
+If the change moves the tempo, key or length that the original request set, the
+recorded request is updated to match, since what you said last is what you want now.
+
+Only clips whose notes actually change get rebuilt. A brighter chorus rebuilds the
+chorus clips and leaves every other clip alone, including any notes you edited by hand.
 
 ## The chat agent
 
-The agent is what you talk to. Each message, the model reads the conversation and the
-current song and picks one step, as JSON constrained to a schema: **make** a song (from
-everything you have described that still applies), **change** it (one or more changes,
-each one thing, in your words), **undo**, **ask** one short question with answers to
-click, or **answer** a question about the song or about music. Code carries the step
-out with the planner and reviser, so every song you hear has passed the theory checks.
+The agent is the part you actually talk to. On each message, the model reads the
+conversation and the current song and picks one action, returned as JSON that has to
+match a schema:
+
+- **make** a song from everything you've described that still applies
+- **change** it, as one or more separate changes in your words
+- **undo**
+- **ask** one short question, with answers you can click
+- **answer** a question about the song or about music
+
+Code then carries out that action using the planner and reviser, so every song you
+hear has passed the theory checks.
 
 ```sh
 uv run staccato chat                  # in the terminal
 uv run staccato web                   # in the browser, with the player
 ```
 
-Real replies from qwen3.5:9b on this computer (two runs, put in one order; times are
-for the whole turn):
+These are real replies from qwen3.5:9b on my laptop. They come from two runs that I
+put in one order, and each time is for the whole turn:
 
 ```
 you> something chill to study to, kind of rainy
@@ -135,32 +188,47 @@ you> hmm, go back, I liked it before
 staccato> Back to the version before: "Rainy Study", 75 BPM.                    [1 s]
 ```
 
-A small local model cannot be trusted to call tools in a loop, so it picks one step and
-code runs it: the constrained choice is the tool call. Code also keeps it on the rails:
-nothing to change before a song exists, never two questions in a row, and a fallback if
-the reply cannot be read. A message asking for two things is split into two changes
-(the reviser makes one at a time), and undo takes back everything one message changed.
+I didn't let the model call tools in a loop, because a 9B model isn't reliable enough
+for that. It picks one action per message and code does the rest.
+
+Code also covers the cases a small model gets wrong:
+- It can't try to change a song that doesn't exist yet.
+- It never asks two questions in a row.
+- If its reply can't be parsed, there's a fallback.
+- A message that asks for two things becomes two separate changes, because the reviser
+  handles one at a time.
+- Undo takes back everything a single message changed.
+
 The reply after a song is made or changed is written by code from what actually
-happened, so it never claims a change that failed. A song is a beat unless you ask for
-a melody; you can add one later.
+happened. That way the agent never tells you it made a change that failed.
 
 ## The eval
 
-`eval/prompts.jsonl` holds 99 prompts, 33 per genre: 60 easy ones that state the genre,
-key and tempo plainly, and 39 hard ones (asks written in words, a genre described but
-not named, a rule to break on purpose, an unusual tempo or length). Each records by hand
-what a good plan must contain. A run **succeeds** when its plan passes every rule *and*
-gives the person what they asked for. `eval/revisions.jsonl` holds 21 changes to the
-example plans, each with the paths it may touch; a revision succeeds when it passes
-every check, stays inside those paths and does what was asked. `eval/conversations.jsonl`
-holds 12 people, each with a song in mind that code can check; a model plays each one
-and talks to the chat agent until the song is right or 8 turns pass, and code scores
-whether it got there, in how many turns, and the needless questions, failed changes and
-regressions on the way. The agent was tuned while watching those 12, so `eval/heldout/`
-holds rounds of 12 more, each written before the agent's latest changes were tried and
-run once. The newest round is the score to quote; once its failures are read and fixed,
-it is spent, and a new round measures the fixes. Results are in
-[eval/RESULTS.md](eval/RESULTS.md).
+There are three eval sets.
+
+**Prompts.** `eval/prompts.jsonl` has 99 prompts, 33 per genre. 60 are easy and state
+the genre, key and tempo plainly. The other 39 are harder: asks written in words, a
+genre described but not named, a rule to break on purpose, or an unusual tempo or
+length. I wrote down by hand what a good plan for each must contain. A run counts as a
+success only if the plan passes every rule *and* gives the person what they asked for.
+
+**Revisions.** `eval/revisions.jsonl` has 21 changes to the example plans, each with
+the paths it's allowed to touch. A revision succeeds if it passes every check, stays
+inside those paths, and does what was asked.
+
+**Conversations.** `eval/conversations.jsonl` has 12 simulated people, each with a song
+in mind that code can check. A model plays each person and talks to the chat agent
+until the song is right or 8 turns go by. Code scores whether it got there, how many
+turns it took, and any needless questions, failed changes and regressions along the
+way.
+
+I tuned the agent while watching those 12 conversations, so their score is optimistic.
+`eval/heldout/` holds rounds of 12 more people. Each round is written before the
+latest changes to the agent are tried, then run once. The newest round is the number I
+quote. Once I've read its failures and fixed them, that round is spent, and a new round
+measures the fixes.
+
+Results are in [eval/RESULTS.md](eval/RESULTS.md).
 
 ```sh
 uv run staccato eval baseline         # the no-LLM template baseline, in seconds
@@ -172,23 +240,33 @@ uv run staccato eval chats --heldout 2  # a round of held-out people, run once
 uv run staccato eval report           # rewrite eval/RESULTS.md from eval/results/
 ```
 
-Rules say a melody is correct, not that it is good, so melodies get a listening test too.
-`uv run staccato eval listen` renders each song from a run twice, once with the model's
-written tunes and once with the code's developed motif, and writes a page that plays the
-pairs in random order and reveals which was which only at the end. On 14 songs (one
-listener, the author), the model's tunes were preferred 13 times and the code's melody
-once (a sign test gives p ≈ 0.002). With tunes, 14 of the same 15 prompts pass every
-check, against 15 of 16 without; each song takes about twice as long to plan.
+The rules can tell you a melody is correct, but not whether it's any good, so melodies
+also get a listening test. `uv run staccato eval listen` renders each song from a run
+twice: once with the model's written tunes, and once with code's developed motif. It
+writes a page that plays the pairs in random order and only reveals which was which at
+the end.
+
+I'm the only one who has taken it so far. Over 14 songs, I preferred the model's tunes
+13 times and code's melody once (a sign test gives p ≈ 0.002). Tunes don't hurt the
+checks much: 14 of 15 prompts pass with them, against 15 of 16 without. They do make
+each song take about twice as long to plan.
 
 ## The web player
 
-`staccato gallery` builds a static site in `site/` from the page files in `web/` and the
-songs listed in `web/gallery.yaml`. Every song there comes from a real eval run, so the
-page and [eval/RESULTS.md](eval/RESULTS.md) agree. Each song has a piano roll (melody,
-chords, bass, drums) that follows the audio, the prompt it was made from, the tries it
-took and what each one broke, what code fixed, the rule breaks it declared on purpose,
-its chords, and the `.mid` and plan to download. Revisions show the song before and
-after the change, with the rebuilt clips outlined.
+`staccato gallery` builds a static site in `site/` from the page files in `web/` and
+the songs listed in `web/gallery.yaml`. Every song in it comes from a real eval run, so
+the page and [eval/RESULTS.md](eval/RESULTS.md) always agree.
+
+Each song shows:
+- a piano roll (melody, chords, bass, drums) that follows the audio
+- the prompt it came from
+- how many tries it took, and what each try broke
+- what code fixed
+- any rule breaks it declared on purpose
+- its chords
+- the `.mid` and the plan, to download
+
+Revisions show the song before and after the change, with the rebuilt clips outlined.
 
 ```sh
 uv run staccato gallery               # build site/ (needs FluidSynth and macOS afconvert)
@@ -197,17 +275,17 @@ uv run staccato gallery --publish     # build, then commit site/ as the gh-pages
 git push --force origin gh-pages      # put it online with GitHub Pages
 ```
 
-The audio needs FluidSynth and macOS, so the site is built locally rather than in CI.
-`--publish` commits the built site as the only commit on `gh-pages`, replacing the last
-one, so old audio never piles up in the repository; your branch and files are not
-touched. Turn on GitHub Pages once: Settings, Pages, deploy from the `gh-pages` branch.
+Rendering the audio needs FluidSynth and macOS, so the site is built locally, not in
+CI. `--publish` commits the built site as the only commit on `gh-pages`, replacing the
+previous one, so old audio files don't pile up in the repo. It doesn't touch your
+branch or your files. To turn on GitHub Pages the first time, go to Settings → Pages
+and deploy from the `gh-pages` branch.
 
-`staccato web` serves the same page from a small FastAPI app on this computer only, with
-a chat above the player: talk to the agent there, and each song it makes or changes
-opens in the player. Click a song in the list first to talk about that one instead. The
-chat follows each step as it happens (server-sent events); songs made there are saved
-in `out/web/`, chats in `out/chats/`. The API is documented at
-http://127.0.0.1:8000/docs:
+`staccato web` serves the same page from a small FastAPI app on your machine, with a
+chat above the player. Talk to the agent there, and each song it makes or changes opens
+in the player. To talk about a different song, click it in the list first. The chat
+shows each step as it happens (using server-sent events). Songs made there are saved in
+`out/web/`, and chats in `out/chats/`. The API docs are at http://127.0.0.1:8000/docs.
 
 | Endpoint | Does |
 |---|---|
@@ -219,14 +297,15 @@ http://127.0.0.1:8000/docs:
 | `GET /api/jobs/{id}` | the job's progress, then its result, as server-sent events |
 | `GET /api/songs` | the songs made here |
 
-One job runs at a time, as a local model answers one request at a time, and requests
-from other websites are refused. On GitHub Pages there is no API, so the chat is hidden.
+Only one job runs at a time, since a local model handles one request at a time, and
+requests from other websites are refused. GitHub Pages has no API, so the chat is
+hidden there.
 
 ## The MCP server
 
-`staccato serve` exposes the Studio to any MCP client: open a plan, read and edit clips,
-mix and tempo, check the song against every rule, undo, and export a `.mid` any DAW
-opens. Every edit returns the verifier report.
+`staccato serve` lets any MCP client use the Studio. A client can open a plan, read and
+edit clips, change the mix and tempo, check the song against every rule, undo, and
+export a `.mid` that any DAW can open. Every edit returns the verifier report.
 
 | Tool | Does |
 |---|---|
@@ -236,10 +315,10 @@ opens. Every edit returns the verifier report.
 | `get_plan`, `revise_plan` | read the plan; change it with a JSON Patch aimed at one target |
 | `verify`, `undo`, `export` | check every rule, revert the last edit, write the files |
 
-Claude Code picks it up from `.mcp.json` in this folder: open the folder, start a new
-chat, and approve the `staccato` server when asked. Other clients (Claude Desktop, IDEs)
-take the same command in their MCP settings: `uv run --directory /path/to/staccato
-staccato serve`.
+Claude Code picks it up from `.mcp.json` in this folder. Open the folder, start a new
+chat, and approve the `staccato` server when it asks. Other clients (Claude Desktop,
+IDEs) take the same command in their MCP settings:
+`uv run --directory /path/to/staccato staccato serve`.
 
 ## Layout
 
@@ -248,8 +327,8 @@ config.yaml              all settings: model, retries, backend, paths, prices
 schema/                  generated JSON Schema for song plans
 examples/plans/good/     hand-written valid plans, 3 genres
 examples/plans/broken/   plans with one known mistake each, and what should catch it
-docs/                    guides
-eval/                    prompt set, results per model (results/), RESULTS.md
+docs/                    guides and the write-up
+eval/                    prompt, revision and conversation sets, results/, RESULTS.md
 web/                     the web player's page (HTML, CSS, JavaScript) and song list
 site/                    the built gallery (generated by `staccato gallery`, not committed)
 src/staccato/
@@ -265,7 +344,7 @@ src/staccato/
   brain/                 the planner and reviser: model client, request reader, prompts,
                          code fixes, retry loops
   agent/                 the chat agent: one step per message, carried out by code
-  eval/                  the eval: prompt set, runner, baseline, scoring, report
+  eval/                  the evals: sets, runners, baseline, scoring, report
   library.py             songs made on this computer, each change saved as a new song
   gallery.py             `staccato gallery`: songs, piano rolls and run notes for site/
   webapp.py              `staccato web`: the local API: chats, making and changing songs
