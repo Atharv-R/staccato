@@ -39,18 +39,20 @@ so, I treat that as a mistake and send it back.
 A side benefit is that I always know whose bug it is. If the plan breaks a rule, the
 model got it wrong. If the notes come out wrong, the bug is in my code.
 
-## Getting a 9B model to 90%
+## Getting a 9B model to 96%
 
-On its first try, the model writes a fully valid plan only 19% of the time. Across the
-99 prompts in my eval, the system still ends up with a correct song 90% of the time.
-The difference comes from four things around the model.
+On its first try, the model writes a fully valid plan only 28% of the time. Across the
+99 prompts in my eval, the system still ends up with a correct song 96% of the time.
+(An earlier version scored 90%. Part of that rise is simply that melody became
+optional, so most songs are now a beat with less to get wrong.) The difference between
+the first try and the final song comes from four things around the model.
 
 1. The reply has to match the plan's JSON Schema, so it's always well-formed JSON.
 2. Code fixes the bookkeeping mistakes small models keep making: a section defined
    twice, chords that don't add up to the bars they're in, a melody written as note
    names instead of degrees, a song that's the wrong length. It then tells the model
-   what it changed. This turned out to matter more than anything else I did. Without
-   it, success drops from 90% to 73%.
+   what it changed. This turned out to matter more than anything else I did. When I
+   turned it off on an earlier version, success dropped from 90% to 73%.
 3. When a check fails, the model gets the exact problem back: the rule, where it
    happened, and how to fix it. A message like "in_key | A, chord 8: V uses C#, which
    is not in D minor" usually gets fixed on the next try. A message like "invalid
@@ -70,8 +72,13 @@ variety, and it does.
 When you ask for a "brighter chorus", Staccato doesn't write a new song. The reviser
 asks the model for a JSON Patch (RFC 6902) aimed at one part of the plan, like
 `/sections/2`. Code throws out any edit outside that part, checks the new plan again,
-and rebuilds only the clips that changed. On 21 test changes, 95% pass the checks,
-stay inside their target and do what was asked. The median change takes 8 seconds.
+and rebuilds only the clips that changed. On 21 test changes, 18 (86%) pass the
+checks, stay inside their target and do what was asked. The median change takes 15
+seconds.
+
+That's down from 20 of 21 (95%) on an earlier version, before the model wrote melodies
+note by note. Now, when asked to "make the melody sit lower", it sometimes rewrites
+every note of the tune instead of just moving the melody's range down.
 
 Some requests can't be done in one place, so code finishes them off:
 - Removing the melody also clears each section's tune.
@@ -148,12 +155,13 @@ beat.
 
 ## What doesn't work yet
 
-- **Speed.** The median time from request to song is 69 seconds, and I was aiming for
-  under 60. A hosted model would probably get there, but I haven't measured it.
-- **Breaking rules on request.** This works on only 5 of 10 prompts. In all five
-  misses, the model writes a perfectly conventional plan and simply doesn't make the
-  break, whether that's "a chromatic chord outside the key" or "leaps bigger than an
-  octave".
+- **The slow end.** The median time from request to song is 51 seconds, under my
+  60-second target, but one request in ten takes more than 100 seconds. A hosted model
+  would probably help, but I haven't measured it.
+- **Breaking rules on request.** This works on 7 of 10 prompts. In all three misses,
+  the model writes a perfectly conventional plan and simply doesn't make the break,
+  whether that's "a jumpy melody that leaps wider than an octave" or "a dissonant lead
+  that clashes with the chords".
 - **Only one model.** Every number here comes from qwen3.5:9b. I'm planning to compare
   it with hosted models.
 - **MIDI only,** in three genres (lo-fi, pop and house). The audio comes from a General

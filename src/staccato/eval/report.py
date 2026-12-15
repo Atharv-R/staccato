@@ -36,16 +36,21 @@ def _table(header: list[str], rows: list[list[str]]) -> list[str]:
     return lines + ["| " + " | ".join(row) + " |" for row in rows]
 
 
+def run_name(model: str, path: Path) -> str:
+    """The model, and the run's label if it has one: ollama_qwen3.5_9b-no_code_fixes.jsonl
+    is "ollama/qwen3.5:9b (no code fixes)"."""
+    stem, base = path.stem, label_for(model)
+    if stem.startswith(base) and stem != base:
+        return f"{model} ({stem.removeprefix(base).strip('-_').replace('_', ' ')})"
+    return model
+
+
 def summaries(cases: list[Case], results_dir: Path, seed: int = 7) -> list[Summary]:
     out = []
     for path in sorted(Path(results_dir).glob("*.jsonl")):
         records = read_runs(path)
         if records:
-            # A labelled run (ollama_qwen3.5_9b-no_code_fixes.jsonl) shows its label.
-            name = records[0].model
-            stem, base = path.stem, label_for(name)
-            if stem.startswith(base) and stem != base:
-                name += f" ({stem.removeprefix(base).strip('-_').replace('_', ' ')})"
+            name = run_name(records[0].model, path)
             out.append(Summary(name, score_all(cases, records, seed), len(cases)))
     # the baseline last, as the line to beat
     return sorted(out, key=lambda s: (s.name.startswith("baseline/"), s.name))
@@ -57,7 +62,9 @@ def revision_summaries(cases: list[RevisionCase], folder: Path) -> list[Revision
         records = read_runs(path)
         if records:
             out.append(
-                RevisionSummary(records[0].model, score_revisions(cases, records), len(cases))
+                RevisionSummary(
+                    run_name(records[0].model, path), score_revisions(cases, records), len(cases)
+                )
             )
     return out
 

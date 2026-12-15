@@ -20,12 +20,12 @@ number is measured.
 
 | What | Result |
 |---|---|
-| Requests that become a song passing every rule and giving what was asked (99 prompts) | **90%**, against 82% for a no-LLM template baseline with a tenth of the variety |
-| The same, without the code that fixes the model's bookkeeping | 73% |
-| Plain-English changes that pass, stay in scope and do what was asked (21 changes) | **95%**, median 8 s |
+| Requests that become a song passing every rule and giving what was asked (99 prompts) | **96%**, against 82% for a no-LLM template baseline with a tenth of the variety |
+| The same, without the code that fixes the model's bookkeeping (on an earlier version that scored 90% with it) | 73% |
+| Plain-English changes that pass, stay in scope and do what was asked (21 changes) | **86%**, median 15 s |
 | Simulated people, never seen before, talked to the song in their head within 8 turns | **11 of 12**, median 58 s a turn |
 | Blind A/B: the model's note-by-note melody preferred over code's (14 songs) | 13 of 14 (one listener, the author) |
-| Median time from request to song | 69 s (over the 60 s target) |
+| Median time from request to song | 51 s (target: under 60 s); 1 in 10 take over 100 s |
 
 ```mermaid
 flowchart LR

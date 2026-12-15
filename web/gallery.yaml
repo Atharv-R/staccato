@@ -2,8 +2,8 @@
 # `songs` take the plan the planner wrote for that eval prompt, and `revisions` take a
 # change from the revision eval, shown before and after.
 # Rebuild the site after editing: uv run staccato gallery
-model_runs: eval/results/ollama_qwen3.5_9b.jsonl
-revision_runs: eval/results/revisions/ollama_qwen3.5_9b.jsonl
+model_runs: eval/results/ollama_qwen3.5_9b-opt_in_melody.jsonl
+revision_runs: eval/results/revisions/ollama_qwen3.5_9b-opt_in_melody.jsonl
 # The blind listening test, served at listen/: every passing song in this run whose
 # melody the model wrote, each also played with the code's melody. Delete the line to
 # build the gallery without it.

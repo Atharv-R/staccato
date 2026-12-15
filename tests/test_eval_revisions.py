@@ -106,3 +106,14 @@ def test_the_report_has_a_revisions_section(settings, tmp_path):
     text = (tmp_path / "RESULTS.md").read_text()
     assert "## Revisions" in text and "| `fake/scripted` | 1/1 | **100%** |" in text
     assert text.index("## Revisions") < text.index("## How it is measured")
+
+
+def test_a_labelled_revision_run_shows_its_label(settings, tmp_path):
+    results = tmp_path / "results"
+    for name in ("fake_scripted", "fake_scripted-later"):
+        run_revisions([OUTRO], settings, results / "revisions" / f"{name}.jsonl",
+                      ScriptedModel(reply("/sections/2", LONGER)), say=lambda _: None)  # fmt: skip
+    cases = load_cases(ROOT / "eval" / "prompts.jsonl")
+    write_report(cases, results, tmp_path / "RESULTS.md", revision_cases=[OUTRO])
+    text = (tmp_path / "RESULTS.md").read_text()
+    assert "| `fake/scripted` |" in text and "| `fake/scripted (later)` |" in text
