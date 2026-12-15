@@ -267,7 +267,9 @@ def realize_plan(plan, settings):
     return realize(plan, seed=settings.seed)
 
 
-def _gallery(settings, serve: bool, port: int, publish: bool = False) -> int:
+def _gallery(
+    settings, serve: bool, port: int, publish: bool = False, open_browser: bool = True
+) -> int:
     from staccato import gallery
 
     print("Building the gallery in site/ (rendering each song takes a few seconds)...")
@@ -282,8 +284,13 @@ def _gallery(settings, serve: bool, port: int, publish: bool = False) -> int:
         import http.server
 
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site))
+        import webbrowser
+
         server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-        print(f"Serving at http://127.0.0.1:{port}/ (only this computer can see it); Ctrl-C stops")
+        url = f"http://127.0.0.1:{port}/"
+        print(f"Serving at {url} (only this computer can see it); Ctrl-C stops")
+        if open_browser:  # the socket is already listening, so the page can load at once
+            webbrowser.open(url)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -383,6 +390,7 @@ def main(argv: list[str] | None = None) -> None:
     gal = sub.add_parser("gallery", help="build the web player and gallery in site/")
     gal.add_argument("--serve", action="store_true", help="then serve it at 127.0.0.1")
     gal.add_argument("--port", type=int, default=8000)
+    gal.add_argument("--no-open", action="store_true", help="with --serve, don't open the browser")
     gal.add_argument(
         "--publish", action="store_true", help="then commit site/ as the gh-pages branch"
     )
@@ -472,7 +480,15 @@ def main(argv: list[str] | None = None) -> None:
             sys.exit(1)
     elif args.command == "gallery":
         try:
-            sys.exit(_gallery(load_settings(args.config), args.serve, args.port, args.publish))
+            sys.exit(
+                _gallery(
+                    load_settings(args.config),
+                    args.serve,
+                    args.port,
+                    args.publish,
+                    not args.no_open,
+                )
+            )
         except (RuntimeError, ValueError, FileNotFoundError, subprocess.CalledProcessError) as e:
             print(f"✗ {getattr(e, 'stderr', None) or e}")
             sys.exit(1)

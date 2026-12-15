@@ -7,10 +7,23 @@
 
 const LANES = ["melody", "chords", "bass", "drums"]; // top to bottom
 const LANE_WEIGHT = { melody: 1, chords: 1.2, bass: 0.8, drums: 0.9 };
+// Canvas colours come from style.css (--roll-*, --playhead and one per lane), resolved
+// through a hidden probe because light-dark() only turns into a colour once applied.
 const COLOR = {};
-for (const lane of LANES) {
-  COLOR[lane] = getComputedStyle(document.documentElement).getPropertyValue(`--${lane}`).trim();
+const ROLL_VARS = [...LANES, "roll-bg", "roll-bar", "roll-lane", "roll-marker", "roll-label",
+  "roll-rebuilt", "playhead", "ink"];
+function readColors() {
+  const probe = document.createElement("i");
+  probe.hidden = true;
+  document.body.append(probe);
+  for (const name of ROLL_VARS) {
+    probe.style.color = `var(--${name})`;
+    COLOR[name] = getComputedStyle(probe).color;
+  }
+  probe.remove();
 }
+readColors();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); draw(); });
 const RULES = {
   json: "not JSON",
   schema: "the plan's shape",
@@ -139,7 +152,7 @@ function renderVersions(song) {
 function renderLegend() {
   const legend = $(".legend");
   for (const t of state.roll.tracks) {
-    legend.append(el("li", {}, el("i", { style: `background:${COLOR[t.name]}` }),
+    legend.append(el("li", {}, el("i", { style: `background:var(--${t.name})` }),
       `${t.name} · ${t.instrument.replaceAll("_", " ")}`));
   }
   if (state.song.revision) {
@@ -171,11 +184,11 @@ function renderMade(song) {
   if (m.by !== "hand") {
     m.tries.forEach((t, i) => {
       if (!t.broke.length && !t.notes.length) {
-        steps.append(el("li", {}, `Try ${i + 1} passed every check.`));
+        steps.append(el("li", { class: "ok" }, `Try ${i + 1} passed every check.`));
         return;
       }
       const what = t.broke.length ? `broke ${ruleList(t.broke)}` : "had a problem";
-      steps.append(el("li", {}, `Try ${i + 1} ${what}; it went back to the model.`,
+      steps.append(el("li", { class: "retry" }, `Try ${i + 1} ${what}; it went back to the model.`,
         t.notes.map((n) => el("span", { class: "sub" }, n))));
     });
     if (m.code_fixes.length) {
@@ -189,7 +202,7 @@ function renderMade(song) {
     steps.append(el("li", {}, `${model}${onLaptop}: ${m.seconds} s, ${m.tokens.toLocaleString()} tokens, ${cost}.`));
   }
   for (const p of song.on_purpose) {
-    steps.append(el("li", {}, `On purpose: ${RULES[p.rule] || p.rule} (${p.where})`,
+    steps.append(el("li", { class: "purpose" }, `On purpose: ${RULES[p.rule] || p.rule} (${p.where})`,
       el("span", { class: "sub" }, p.why)));
   }
 }
@@ -438,14 +451,14 @@ function draw() {
   const x = (beat) => (beat / length) * width;
   const laneList = lanes(height);
 
-  ctx.fillStyle = "#15171b";
+  ctx.fillStyle = COLOR["roll-bg"];
   ctx.fillRect(0, 0, width, height);
-  ctx.strokeStyle = "#22262c";
+  ctx.strokeStyle = COLOR["roll-bar"];
   for (let bar = 0; bar <= length; bar += 4) {
     ctx.beginPath(); ctx.moveTo(x(bar) + 0.5, 20); ctx.lineTo(x(bar) + 0.5, height); ctx.stroke();
   }
   for (const lane of laneList) {
-    ctx.strokeStyle = "#2a2e35";
+    ctx.strokeStyle = COLOR["roll-lane"];
     ctx.beginPath(); ctx.moveTo(0, lane.y + 0.5); ctx.lineTo(width, lane.y + 0.5); ctx.stroke();
   }
 
@@ -454,9 +467,9 @@ function draw() {
   for (const lane of laneList) {
     for (const clip of lane.track.clips) {
       if (!rebuilt.has(`${lane.track.name}/${clip.name}`)) continue;
-      ctx.fillStyle = "rgba(255,255,255,0.09)";
+      ctx.fillStyle = COLOR["roll-rebuilt"];
       ctx.fillRect(x(clip.start), lane.y + 1, x(clip.length), lane.h - 2);
-      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.strokeStyle = COLOR.ink;
       ctx.strokeRect(x(clip.start) + 0.5, lane.y + 1.5, x(clip.length) - 1, lane.h - 3);
     }
   }
@@ -476,14 +489,14 @@ function draw() {
   }
 
   // Section markers, labelled along the top.
-  ctx.font = "12px system-ui, sans-serif";
+  ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.textBaseline = "middle";
   markers.forEach((m, i) => {
     const left = x(m.start);
     const right = i + 1 < markers.length ? x(markers[i + 1].start) : width;
-    ctx.strokeStyle = "#4a505a";
+    ctx.strokeStyle = COLOR["roll-marker"];
     ctx.beginPath(); ctx.moveTo(left + 0.5, 0); ctx.lineTo(left + 0.5, height); ctx.stroke();
-    ctx.fillStyle = "#c9ced6";
+    ctx.fillStyle = COLOR["roll-label"];
     ctx.save();
     ctx.beginPath(); ctx.rect(left, 0, right - left - 4, 20); ctx.clip();
     ctx.fillText(m.name, left + 5, 10);
@@ -503,7 +516,7 @@ function drawPlayhead() {
   $(".time").textContent = `${clock(seconds)} / ${clock(songSeconds)}`;
   if (beat <= 0 || beat > state.roll.length) return;
   const x = (beat / state.roll.length) * width;
-  ctx.fillStyle = "#e2683c";
+  ctx.fillStyle = COLOR.playhead;
   ctx.fillRect(x - 1, 0, 2, height);
 }
 
