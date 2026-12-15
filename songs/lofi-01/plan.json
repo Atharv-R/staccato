@@ -1,0 +1,113 @@
+{
+  "title": "D Minor Hope",
+  "request": {
+    "text": "lo-fi beat in D minor, 80 BPM, sad but hopeful",
+    "genre": "lofi",
+    "key": "D",
+    "mode": "minor",
+    "bpm": 80,
+    "mood": [
+      "sad",
+      "hopeful"
+    ]
+  },
+  "genre": "lofi",
+  "key": "D",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.35,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 8,
+      "energy": 0.45,
+      "chords": [
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "b",
+      "bars": 8,
+      "energy": 0.65,
+      "chords": [
+        {
+          "rn": "V7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "b"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "brush"
+    },
+    "bass": {
+      "pattern": "root_whole",
+      "instrument": "acoustic_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "instrument": "electric_piano_2",
+      "mix": {
+        "volume": 0.6,
+        "reverb": 0.45
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "b",
+      "chord": 1,
+      "what": "V7 (A7) uses C#, which is not in D natural minor",
+      "why": "the leading tone creates a hopeful resolution to i"
+    }
+  ]
+}

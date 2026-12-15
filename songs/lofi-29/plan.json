@@ -1,0 +1,174 @@
+{
+  "title": "Clash & Chill",
+  "request": {
+    "text": "lo-fi in E minor, 80 BPM, the melody should rub against the chords with crunchy clashing notes",
+    "genre": "lofi",
+    "key": "E",
+    "mode": "minor",
+    "bpm": 80,
+    "melody": true,
+    "waived_rules": [
+      "melody_harmony"
+    ]
+  },
+  "genre": "lofi",
+  "key": "E",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "verse",
+      "bars": 16,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "r:1 6:0.5 5:0.5 4:2 | 3:0.5 2:0.5 1:1 r:2 | 6:0.5 5:0.5 4:1 3:2 | r:1 2:0.5 1:0.5 b7:2"
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "V7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "2:1 b7:0.5 6:1 5:1.5 | 4:1 r:1 3:1 2:1"
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.35,
+      "chords": [
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ],
+      "tune": "6:0.5 5:0.5 4:1 3:2 | r:1 2:0.5 1:0.5 b7:2 | 6:1 5:1 r:2 | 4:1 3:0.5 2:0.5 1:2"
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "brush"
+    },
+    "bass": {
+      "pattern": "root_whole",
+      "instrument": "acoustic_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "instrument": "electric_piano_2",
+      "mix": {
+        "volume": 0.7,
+        "reverb": 0.45
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 0.5
+        },
+        {
+          "degree": 4,
+          "beats": 1.0
+        },
+        {
+          "degree": 3,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "answer"
+      ],
+      "instrument": "flute",
+      "mix": {
+        "volume": 0.65,
+        "pan": 0.25,
+        "reverb": 0.5
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 1,
+      "what": "V7 (B7) uses D#, which is not in E natural minor",
+      "why": "the leading tone creates tension against the melody's 6th and 5th scale degrees"
+    },
+    {
+      "rule": "in_key",
+      "section": "verse",
+      "chord": 3,
+      "what": "iv7 (A-C-E-G) is used instead of IVmaj7 to stay in E natural minor",
+      "why": "maintains strict adherence to the key signature while allowing melodic clashes elsewhere"
+    },
+    {
+      "rule": "in_key",
+      "section": "outro",
+      "chord": 1,
+      "what": "iv7 (A-C-E-G) is used instead of IVmaj7 to stay in E natural minor",
+      "why": "maintains strict adherence to the key signature while allowing melodic clashes elsewhere"
+    }
+  ]
+}

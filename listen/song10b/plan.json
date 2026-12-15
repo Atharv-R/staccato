@@ -1,0 +1,260 @@
+{
+  "title": "Night Drive",
+  "request": {
+    "text": "deep house track in F minor, 124 BPM, late night drive, hypnotic",
+    "genre": "house",
+    "key": "F",
+    "mode": "minor",
+    "bpm": 124,
+    "mood": [
+      "hypnotic",
+      "driving"
+    ]
+  },
+  "genre": "house",
+  "key": "F",
+  "mode": "minor",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "minimal",
+        "bass_pattern": "root_eighths"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 16,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "3:1.5 6:0.5 1:1 3:1 | 4:0.5 r:0.5 4:0.5 r:0.5 2:1 4:1 | 1:1.5 7,:0.5 4:0.5 r:0.5 6:1 | 2:1.5 1:0.5 3:1 2:1",
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "VImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII",
+          "beats": 4.0
+        }
+      ],
+      "tune": "5:1.5 3':0.5 1':1 3':1 | 6:0.5 r:0.5 6:0.5 r:0.5 4':1 6:1 | 3:1.5 5:0.5 3:1 5:1 | 4:1.5 2':0.5 4:1 6:1",
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "3':1.5 6':0.5 1':1 3':1 | 4':0.5 r:0.5 4':0.5 r:0.5 2':1 4':1 | 1':1.5 7:0.5 4':0.5 r:0.5 6':1 | 2':1.5 1':0.5 3':1 2':1",
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "b",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "3:1.5 6:0.5 1:1 3:1 | 2:0.5 r:0.5 2:0.5 r:0.5 4:1 2:1",
+      "overrides": {
+        "drum_pattern": "minimal"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "v7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "build",
+    "drop",
+    "a",
+    "b",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "kit": "electronic"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass_2"
+    },
+    "chords": {
+      "rhythm": "stabs_offbeat",
+      "instrument": "bright_piano",
+      "mix": {
+        "volume": 0.65,
+        "pan": -0.1,
+        "reverb": 0.4
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 6,
+          "beats": 0.5
+        },
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 0.5
+        },
+        {
+          "degree": 2,
+          "beats": 0.5
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "answer",
+        "resolve"
+      ],
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.2,
+        "reverb": 0.5
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "a",
+      "chord": 4,
+      "what": "v7 (C-Eb-G-Bb) uses Eb, which is not in F natural minor",
+      "why": "the leading tone creates tension pulling back to i"
+    },
+    {
+      "rule": "in_key",
+      "section": "build",
+      "chord": 4,
+      "what": "VII (E-G-Bb) uses E, which is not in F natural minor",
+      "why": "the leading tone creates tension pulling back to i"
+    },
+    {
+      "rule": "in_key",
+      "section": "drop",
+      "chord": 4,
+      "what": "v7 (C-Eb-G-Bb) uses Eb, which is not in F natural minor",
+      "why": "the leading tone creates tension pulling back to i"
+    },
+    {
+      "rule": "in_key",
+      "section": "outro",
+      "chord": 1,
+      "what": "v7 (C-Eb-G-Bb) uses Eb, which is not in F natural minor",
+      "why": "the leading tone creates tension pulling back to i"
+    }
+  ]
+}

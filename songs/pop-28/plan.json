@@ -1,0 +1,127 @@
+{
+  "title": "C-Major Surprise",
+  "request": {
+    "text": "pop song in C major, 116 BPM, with a surprising flat-six chord (bVI) in the chorus",
+    "genre": "pop",
+    "key": "C",
+    "mode": "major",
+    "bpm": 116
+  },
+  "genre": "pop",
+  "key": "C",
+  "mode": "major",
+  "bpm": 116,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 8.0
+        },
+        {
+          "rn": "V",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "bVI",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "chords": [
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "pick_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "instrument": "grand_piano"
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 2,
+      "what": "bVI (Ab major) uses Ab, which is not in C natural major",
+      "why": "requested surprising flat-six chord"
+    }
+  ]
+}

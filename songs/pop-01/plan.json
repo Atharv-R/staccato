@@ -1,0 +1,106 @@
+{
+  "title": "Summer Road Trip",
+  "request": {
+    "text": "upbeat pop song in G major about summer road trips",
+    "genre": "pop",
+    "key": "G",
+    "mode": "major"
+  },
+  "genre": "pop",
+  "key": "G",
+  "mode": "major",
+  "bpm": 120,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "chords": [
+        {
+          "rn": "IV",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "pick_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "instrument": "grand_piano",
+      "mix": {
+        "volume": 0.7,
+        "pan": -0.1
+      }
+    }
+  }
+}

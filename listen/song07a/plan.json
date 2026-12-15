@@ -1,0 +1,227 @@
+{
+  "title": "C Major Catch",
+  "request": {
+    "text": "pop song in C major, 120 BPM, bright and catchy",
+    "genre": "pop",
+    "key": "C",
+    "mode": "major",
+    "bpm": 120,
+    "mood": [
+      "bright",
+      "catchy"
+    ]
+  },
+  "genre": "pop",
+  "key": "C",
+  "mode": "major",
+  "bpm": 120,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "half_time"
+      }
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "tune": "3:1 2:0.5 1:0.5 r:2 | 6:1 4:0.5 3:0.5 2:2 | 5:1 3:1 2:1 r:1 | 7:2 r:2",
+      "overrides": {
+        "drum_pattern": "half_time"
+      }
+    },
+    {
+      "name": "prechorus",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "ii",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "tune": "5:2 6:2 | 7:3 r:1 | 1':2 3:2 | 2:4",
+      "overrides": {
+        "drum_pattern": "backbeat"
+      }
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "tune": "5:1.5 5:0.5 6:1 5:1 | 7:2 5:2 | 1':1.5 1':0.5 2':1 1':1 | 6:1.5 6:0.5 4:1 5:1",
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "bridge",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "iii",
+          "beats": 4.0
+        },
+        {
+          "rn": "viio",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "tune": "6:2 5:2 | 3':2 r:2 | 1':2 7:2 | 7:4"
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "tune": "1:2 3:2 | 5:2 7:2 | 6:2 4:2 | 1:4"
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "prechorus",
+    "chorus",
+    "verse",
+    "prechorus",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "pick_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "instrument": "grand_piano",
+      "mix": {
+        "volume": 0.7,
+        "pan": -0.15,
+        "reverb": 0.25
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 3,
+          "beats": 1.0
+        },
+        {
+          "degree": 2,
+          "beats": 0.5
+        },
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 2,
+          "beats": 1.0
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "vary_rhythm",
+        "step_up",
+        "resolve"
+      ],
+      "instrument": "square_lead",
+      "mix": {
+        "volume": 0.85
+      }
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "title": "Hypnotic Drive",
+  "request": {
+    "text": "deep house track in F minor, 124 BPM, late night drive, hypnotic",
+    "genre": "house",
+    "key": "F",
+    "mode": "minor",
+    "bpm": 124,
+    "mood": [
+      "hypnotic",
+      "late night"
+    ]
+  },
+  "genre": "house",
+  "key": "F",
+  "mode": "minor",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        },
+        {
+          "rn": "ii7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "build",
+    "drop",
+    "outro",
+    "build",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "kit": "electronic"
+    },
+    "bass": {
+      "pattern": "root_offbeat",
+      "instrument": "synth_bass_2"
+    },
+    "chords": {
+      "instrument": "warm_pad",
+      "mix": {
+        "volume": 0.7,
+        "reverb": 0.5
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "drop",
+      "chord": 2,
+      "what": "v7 (C-Eb-G-Bb) used instead of V7 to stay in F natural minor",
+      "why": "maintaining the minor key signature for the hypnotic loop"
+    },
+    {
+      "rule": "in_key",
+      "section": "drop",
+      "chord": 3,
+      "what": "ii7 (Gm7) used instead of standard iiio (Gdim7)",
+      "why": "hypnotic loop requires stable harmonic movement"
+    },
+    {
+      "rule": "in_key",
+      "section": "drop",
+      "chord": 4,
+      "what": "v7 (C-Eb-G-Bb) used instead of V7 to stay in F natural minor",
+      "why": "maintaining the minor key signature for the hypnotic loop"
+    },
+    {
+      "rule": "in_key",
+      "section": "outro",
+      "chord": 1,
+      "what": "iv7 (Bb-Db-F-Ab) used instead of IVmaj7 to stay in F natural minor",
+      "why": "maintaining the minor key signature for the hypnotic loop"
+    }
+  ]
+}

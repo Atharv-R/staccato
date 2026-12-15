@@ -1,0 +1,167 @@
+{
+  "title": "Fade Out",
+  "request": {
+    "text": "pop in the key of d minor, about a breakup, 32 bars",
+    "genre": "pop",
+    "key": "D",
+    "mode": "minor",
+    "length_bars": 32
+  },
+  "genre": "pop",
+  "key": "D",
+  "mode": "minor",
+  "bpm": 105,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ]
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "half_time"
+      }
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IVmaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v6",
+          "beats": 4.0
+        },
+        {
+          "rn": "IImaj7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "verse",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "backbeat"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "rhythm": "pulse_quarters",
+      "instrument": "grand_piano",
+      "mix": {
+        "volume": 0.7,
+        "pan": -0.15,
+        "reverb": 0.3
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 6,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 1.0
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "vary_rhythm",
+        "resolve"
+      ],
+      "instrument": "square_lead",
+      "mix": {
+        "volume": 0.85,
+        "pan": 0.1
+      }
+    }
+  },
+  "deviations": [
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 2,
+      "what": "IVmaj7 (G-B-D-F#) uses B and F#, which are not in D natural minor",
+      "why": "borrowed from D harmonic/minor for color"
+    },
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 3,
+      "what": "v6 (A-C-E-F#) uses F#, which is not in D natural minor",
+      "why": "borrowed from D harmonic for melodic lift"
+    },
+    {
+      "rule": "in_key",
+      "section": "chorus",
+      "chord": 4,
+      "what": "IImaj7 (E-G#-B-D#) uses G#, B, and D#, which are not in D natural minor",
+      "why": "borrowed from D harmonic for color"
+    }
+  ]
+}

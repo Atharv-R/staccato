@@ -1,0 +1,163 @@
+{
+  "title": "Neon Pulse",
+  "request": {
+    "text": "four-on-the-floor club track with offbeat hats and organ stabs, 124 BPM",
+    "genre": "house",
+    "key": "C",
+    "mode": "major",
+    "bpm": 124
+  },
+  "genre": "house",
+  "key": "C",
+  "mode": "major",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ],
+      "overrides": {
+        "drum_pattern": "minimal",
+        "chord_rhythm": "stabs_offbeat"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "iii",
+          "beats": 4.0
+        },
+        {
+          "rn": "viio",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor",
+        "chord_rhythm": "stabs_offbeat"
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.95,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open",
+        "chord_rhythm": "stabs_offbeat"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "drums"
+      ],
+      "overrides": {
+        "drum_pattern": "minimal",
+        "chord_rhythm": "stabs_offbeat"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "build",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "kit": "room"
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "rhythm": "stabs_offbeat",
+      "instrument": "organ",
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.2,
+        "reverb": 0.3
+      }
+    }
+  }
+}

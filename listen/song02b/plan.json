@@ -1,0 +1,144 @@
+{
+  "title": "Late Night Study",
+  "request": {
+    "text": "chill lofi hip hop in A minor at 75 BPM for late-night studying",
+    "genre": "lofi",
+    "key": "A",
+    "mode": "minor",
+    "bpm": 75
+  },
+  "genre": "lofi",
+  "key": "A",
+  "mode": "minor",
+  "bpm": 75,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "v7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "b",
+      "bars": 8,
+      "energy": 0.45,
+      "chords": [
+        {
+          "rn": "VImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII",
+          "beats": 4.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ]
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "b",
+    "a",
+    "b"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "brush"
+    },
+    "bass": {
+      "pattern": "root_whole",
+      "instrument": "acoustic_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "instrument": "electric_piano_2",
+      "mix": {
+        "volume": 0.7,
+        "reverb": 0.45
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_down",
+        "answer",
+        "resolve"
+      ],
+      "pitch_range": "low",
+      "instrument": "flute",
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.25,
+        "reverb": 0.5
+      }
+    }
+  }
+}

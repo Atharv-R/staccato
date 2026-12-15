@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staccato: which melody is better?</title>
+<style>
+  /* Same look as the gallery (web/style.css): monochrome, square, 1px ink borders. */
+  :root { color-scheme: light dark;
+    --ink: light-dark(oklch(14.5% 0 0), #fff); --text: light-dark(#2e2e2e, #e6e6e6);
+    --mute: light-dark(#6b6b6b, #b3b3b3); --bg: light-dark(#fff, #000); --raised: light-dark(#fff, #131313);
+    --hover: light-dark(oklch(97% 0 0), oklch(26.9% 0 0)); --active: light-dark(oklch(92.2% 0 0), oklch(37.1% 0 0));
+    --line: light-dark(#00000014, #ffffff29); --link: light-dark(oklch(45% .2 264), oklch(69% .2 264));
+    --shadow: .25rem .25rem 0 light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 10%));
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 860px; margin: 0 auto;
+    padding: 24px 16px 64px; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  h1 { margin: 0 0 8px; color: var(--ink); letter-spacing: -0.025em; }
+  .lead { margin: 0 0 10px; max-width: 64ch; }
+  .lead.small { color: var(--mute); font-size: 15px; }
+  .back { font: 14px var(--mono); }
+  .pair { border: 1px solid var(--ink); background: var(--raised); padding: 14px 16px; margin-bottom: 14px; }
+  .pair h2 { font: 500 13px/1.5 var(--mono); margin: 0; color: var(--ink); }
+  .pair h2 span { color: var(--mute); font-weight: 400; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .row label { display: block; font: 500 13px var(--mono); margin-bottom: 4px; color: var(--ink); }
+  audio { width: 100%; }
+  button { font: inherit; font-size: 14px; line-height: 1; color: var(--ink); background: var(--raised);
+    border: 1px solid var(--ink); border-radius: 0; padding: 0 14px; min-height: 2.5rem; cursor: pointer; }
+  @media (hover: hover) { button:hover:not(:disabled) { background: var(--hover); } }
+  button:active:not(:disabled) { background: var(--active); }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+  button:disabled { color: var(--mute); border-color: var(--mute); cursor: default; }
+  .pick { display: inline-flex; margin-top: 12px; flex-wrap: wrap; }
+  .pick button + button { border-left: 0; }
+  .pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .pick button[aria-pressed="true"]:disabled { border-color: var(--ink); color: var(--bg); }
+  .answer { margin: 8px 0 0; color: var(--mute); font: 13px var(--mono); }
+  .bar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex;
+    gap: 14px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--ink); }
+  .reveal, .copy { font-weight: 500; background: var(--ink); color: var(--bg); padding: 0 18px; min-height: 2.75rem; }
+  @media (hover: hover) { .reveal:hover:not(:disabled), .copy:hover { background: var(--text); } }
+  .reveal:disabled { background: var(--raised); }
+  .count { color: var(--mute); font: 13px var(--mono); }
+  .result { display: none; border: 1px solid var(--ink); box-shadow: var(--shadow); background: var(--raised); padding: 16px; margin-top: 18px; }
+  .result.shown { display: block; }
+  .summary { font-size: 18px; margin: 0 0 12px; color: var(--ink); }
+  .line { font: 14px/1.4 var(--mono); padding: 10px 12px; border: 1px solid var(--line); background: var(--hover);
+    overflow-wrap: anywhere; margin: 0 0 10px; user-select: all; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<p class="back" data-gallery hidden><a href="../">← Back to the Staccato gallery</a></p>
+<h1>Which melody is better?</h1>
+<p class="lead">This is a blind test for <a href="https://github.com/Atharv-R/staccato">Staccato</a>,
+  a music project of mine. Each song below plays twice. The drums, bass and chords are identical
+  both times, and only the melody changes. One melody was written by an AI model, note by note.
+  The other was built by code from a short motif.</p>
+<p class="lead">Listen to both versions of each song, then pick the melody you like more, or
+  "About the same". You don't need to know anything about music. Go with your gut. Headphones
+  help. There are 14 songs, and the whole thing takes around 15 minutes.</p>
+<p class="lead small">Once every song has a pick, you can see which was which. Then copy the
+  result line at the bottom and send it to me. Your picks are saved in this browser, so you
+  can stop and come back later.</p>
+<div id="pairs" data-pairs="[{&quot;n&quot;: 1, &quot;genre&quot;: &quot;lofi&quot;, &quot;prompt&quot;: &quot;lo-fi beat in D minor, 80 BPM, sad but hopeful&quot;, &quot;A&quot;: &quot;song01a/audio.m4a&quot;, &quot;B&quot;: &quot;song01b/audio.m4a&quot;}, {&quot;n&quot;: 2, &quot;genre&quot;: &quot;lofi&quot;, &quot;prompt&quot;: &quot;chill lofi hip hop in A minor at 75 BPM for late-night studying&quot;, &quot;A&quot;: &quot;song02a/audio.m4a&quot;, &quot;B&quot;: &quot;song02b/audio.m4a&quot;}, {&quot;n&quot;: 3, &quot;genre&quot;: &quot;lofi&quot;, &quot;prompt&quot;: &quot;lo-fi in Eb major, 72 BPM, cozy Sunday morning coffee&quot;, &quot;A&quot;: &quot;song03a/audio.m4a&quot;, &quot;B&quot;: &quot;song03b/audio.m4a&quot;}, {&quot;n&quot;: 4, &quot;genre&quot;: &quot;lofi&quot;, &quot;prompt&quot;: &quot;lo-fi beat in D minor at seventy-five beats per minute&quot;, &quot;A&quot;: &quot;song04a/audio.m4a&quot;, &quot;B&quot;: &quot;song04b/audio.m4a&quot;}, {&quot;n&quot;: 5, &quot;genre&quot;: &quot;lofi&quot;, &quot;prompt&quot;: &quot;lofi in the key of c minor, eighty bpm, for reading&quot;, &quot;A&quot;: &quot;song05a/audio.m4a&quot;, &quot;B&quot;: &quot;song05b/audio.m4a&quot;}, {&quot;n&quot;: 6, &quot;genre&quot;: &quot;pop&quot;, &quot;prompt&quot;: &quot;upbeat pop song in G major about summer road trips&quot;, &quot;A&quot;: &quot;song06a/audio.m4a&quot;, &quot;B&quot;: &quot;song06b/audio.m4a&quot;}, {&quot;n&quot;: 7, &quot;genre&quot;: &quot;pop&quot;, &quot;prompt&quot;: &quot;pop song in C major, 120 BPM, bright and catchy&quot;, &quot;A&quot;: &quot;song07a/audio.m4a&quot;, &quot;B&quot;: &quot;song07b/audio.m4a&quot;}, {&quot;n&quot;: 8, &quot;genre&quot;: &quot;pop&quot;, &quot;prompt&quot;: &quot;pop song in G major at one hundred and ten beats per minute&quot;, &quot;A&quot;: &quot;song08a/audio.m4a&quot;, &quot;B&quot;: &quot;song08b/audio.m4a&quot;}, {&quot;n&quot;: 9, &quot;genre&quot;: &quot;pop&quot;, &quot;prompt&quot;: &quot;pop in the key of d minor, about a breakup, 32 bars&quot;, &quot;A&quot;: &quot;song09a/audio.m4a&quot;, &quot;B&quot;: &quot;song09b/audio.m4a&quot;}, {&quot;n&quot;: 10, &quot;genre&quot;: &quot;house&quot;, &quot;prompt&quot;: &quot;deep house track in F minor, 124 BPM, late night drive, hypnotic&quot;, &quot;A&quot;: &quot;song10a/audio.m4a&quot;, &quot;B&quot;: &quot;song10b/audio.m4a&quot;}, {&quot;n&quot;: 11, &quot;genre&quot;: &quot;house&quot;, &quot;prompt&quot;: &quot;uplifting piano house, festival sunrise, 124 BPM&quot;, &quot;A&quot;: &quot;song11a/audio.m4a&quot;, &quot;B&quot;: &quot;song11b/audio.m4a&quot;}, {&quot;n&quot;: 12, &quot;genre&quot;: &quot;house&quot;, &quot;prompt&quot;: &quot;house track in A minor, 122 BPM, groovy&quot;, &quot;A&quot;: &quot;song12a/audio.m4a&quot;, &quot;B&quot;: &quot;song12b/audio.m4a&quot;}, {&quot;n&quot;: 13, &quot;genre&quot;: &quot;house&quot;, &quot;prompt&quot;: &quot;house track in A minor at one hundred and twenty-four beats per minute&quot;, &quot;A&quot;: &quot;song13a/audio.m4a&quot;, &quot;B&quot;: &quot;song13b/audio.m4a&quot;}, {&quot;n&quot;: 14, &quot;genre&quot;: &quot;house&quot;, &quot;prompt&quot;: &quot;deep house in the key of e flat minor, 122 BPM&quot;, &quot;A&quot;: &quot;song14a/audio.m4a&quot;, &quot;B&quot;: &quot;song14b/audio.m4a&quot;}]"></div>
+<div class="bar">
+  <button class="reveal" type="button" disabled>See which was which</button>
+  <span class="count" aria-live="polite"></span>
+</div>
+<section class="result" aria-live="polite">
+  <p class="summary"></p>
+  <p>Thanks! Please copy this line and send it to me:</p>
+  <p class="line"></p>
+  <button class="copy" type="button">Copy</button>
+</section>
+<script>
+"use strict";
+const pairs = JSON.parse(document.getElementById("pairs").dataset.pairs);
+const KEY = "eyIxIjogWyJ0dW5lIiwgIm1vdGlmIl0sICIyIjogWyJ0dW5lIiwgIm1vdGlmIl0sICIzIjogWyJtb3RpZiIsICJ0dW5lIl0sICI0IjogWyJ0dW5lIiwgIm1vdGlmIl0sICI1IjogWyJ0dW5lIiwgIm1vdGlmIl0sICI2IjogWyJ0dW5lIiwgIm1vdGlmIl0sICI3IjogWyJ0dW5lIiwgIm1vdGlmIl0sICI4IjogWyJ0dW5lIiwgIm1vdGlmIl0sICI5IjogWyJ0dW5lIiwgIm1vdGlmIl0sICIxMCI6IFsibW90aWYiLCAidHVuZSJdLCAiMTEiOiBbIm1vdGlmIiwgInR1bmUiXSwgIjEyIjogWyJ0dW5lIiwgIm1vdGlmIl0sICIxMyI6IFsibW90aWYiLCAidHVuZSJdLCAiMTQiOiBbIm1vdGlmIiwgInR1bmUiXX0=";  // which file of each pair is the model's tune: hidden until the end
+const SET = "2877c7";  // this set of songs; a new set starts fresh
+const STORE = `staccato-listen-${SET}`;
+const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+
+// Each listener gets their own song order and their own A/B sides, so no position wins by
+// habit. Picks are kept as the file ("a" or "b"), never as what it is.
+function shuffled(list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+const state = saved || {
+  order: shuffled(pairs.map((p) => p.n)),
+  flip: Object.fromEntries(pairs.map((p) => [p.n, Math.random() < 0.5])),
+  picks: {},
+  revealed: false,
+};
+const save = () => localStorage.setItem(STORE, JSON.stringify(state));
+save();
+
+const byN = Object.fromEntries(pairs.map((p) => [p.n, p]));
+const box = document.getElementById("pairs");
+const revealButton = document.querySelector(".reveal");
+const count = document.querySelector(".count");
+
+function update() {
+  const done = Object.keys(state.picks).length;
+  count.textContent = state.revealed ? "" : `${done} of ${pairs.length} picked`;
+  revealButton.disabled = state.revealed || done < pairs.length;
+  revealButton.hidden = state.revealed;
+}
+
+state.order.forEach((n, i) => {
+  const p = byN[n];
+  const sides = state.flip[n] ? ["b", "a"] : ["a", "b"];  // what A and B play, for this listener
+  const src = { a: p.A, b: p.B };
+  const div = document.createElement("section");
+  div.className = "pair";
+  div.dataset.n = n;
+  div.innerHTML = `<h2>Song ${i + 1} <span>· ${p.genre} · asked for: “${p.prompt.replace(/[<>&]/g, "")}”</span></h2>
+    <div class="row"><div><label>A</label><audio controls preload="none" src="${src[sides[0]]}"></audio></div>
+    <div><label>B</label><audio controls preload="none" src="${src[sides[1]]}"></audio></div></div>
+    <div class="pick" role="group" aria-label="Which melody is better in song ${i + 1}"></div>
+    <p class="answer"></p>`;
+  const group = div.querySelector(".pick");
+  for (const [value, label] of [[sides[0], "A is better"], [sides[1], "B is better"], ["same", "About the same"]]) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.dataset.value = value;
+    b.setAttribute("aria-pressed", String(state.picks[n] === value));
+    b.addEventListener("click", () => {
+      if (state.revealed) return;
+      state.picks[n] = value;
+      save();
+      for (const o of group.children) o.setAttribute("aria-pressed", String(o === b));
+      update();
+    });
+    group.append(b);
+  }
+  box.append(div);
+});
+
+// Only one song plays at a time.
+document.addEventListener("play", (e) => {
+  for (const a of document.querySelectorAll("audio")) if (a !== e.target) a.pause();
+}, true);
+
+function reveal() {
+  const key = JSON.parse(atob(KEY));  // n -> ["tune", "motif"] for files a and b
+  const tally = { tune: 0, motif: 0, same: 0 };
+  const letters = [];
+  for (const p of pairs) {
+    const pick = state.picks[p.n];
+    const what = pick === "same" ? "same" : key[p.n][pick === "a" ? 0 : 1];
+    tally[what]++;
+    letters.push(what === "tune" ? "t" : what === "motif" ? "c" : "s");
+  }
+  for (const div of box.children) {
+    const n = Number(div.dataset.n);
+    const sides = state.flip[n] ? ["b", "a"] : ["a", "b"];
+    const name = (side) => (key[n][side === "a" ? 0 : 1] === "tune" ? "the AI model's melody" : "the code's melody");
+    div.querySelector(".answer").textContent = `A was ${name(sides[0])}; B was ${name(sides[1])}.`;
+    for (const b of div.querySelectorAll(".pick button")) b.disabled = true;
+  }
+  document.querySelector(".summary").textContent =
+    `You preferred the AI model's melody ${tally.tune} times and the code's ${tally.motif} times` +
+    (tally.same ? `, and heard no difference ${tally.same} times.` : ".");
+  document.querySelector(".line").textContent =
+    `staccato-listen ${SET} model=${tally.tune} code=${tally.motif} same=${tally.same} picks=${letters.join("")}`;
+  document.querySelector(".result").classList.add("shown");
+  update();
+}
+
+revealButton.addEventListener("click", () => {
+  state.revealed = true;
+  save();
+  reveal();
+  document.querySelector(".result").scrollIntoView({ behavior: "smooth" });
+});
+document.querySelector(".copy").addEventListener("click", async (e) => {
+  const text = document.querySelector(".line").textContent;
+  try { await navigator.clipboard.writeText(text); e.target.textContent = "Copied"; }
+  catch { e.target.textContent = "Select the line and copy it"; }
+  setTimeout(() => (e.target.textContent = "Copy"), 2000);
+});
+if (location.protocol.startsWith("http")) document.querySelector("[data-gallery]").hidden = false;
+if (state.revealed) reveal();
+update();
+</script>
+</body>
+</html>

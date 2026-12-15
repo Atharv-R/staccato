@@ -1,0 +1,123 @@
+{
+  "title": "Sunrise Kick",
+  "request": {
+    "text": "something for a DJ set at sunrise, steady kick on every beat, in G major",
+    "genre": "house",
+    "key": "G",
+    "mode": "major",
+    "bpm": 124
+  },
+  "genre": "house",
+  "key": "G",
+  "mode": "major",
+  "bpm": 124,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.4,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "IV",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    },
+    {
+      "name": "build",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "I",
+          "beats": 4.0
+        },
+        {
+          "rn": "V",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "drop",
+      "bars": 16,
+      "energy": 0.9,
+      "chords": [
+        {
+          "rn": "Imaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IVmaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "V7",
+          "beats": 4.0
+        },
+        {
+          "rn": "Imaj9",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor"
+      }
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "IV",
+          "beats": 4.0
+        },
+        {
+          "rn": "I",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "four_floor_open"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "build",
+    "drop",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "four_floor",
+      "kit": "room",
+      "mix": {
+        "volume": 0.9,
+        "reverb": 0.1
+      }
+    },
+    "bass": {
+      "pattern": "root_eighths",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "rhythm": "stabs_offbeat",
+      "mix": {
+        "pan": -0.2,
+        "reverb": 0.3
+      }
+    }
+  }
+}

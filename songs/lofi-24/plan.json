@@ -1,0 +1,125 @@
+{
+  "title": "Dusty Study",
+  "request": {
+    "text": "chill beats to study to, dusty vinyl crackle and jazzy chords, around 80 BPM",
+    "genre": "lofi",
+    "key": "C",
+    "mode": "minor",
+    "bpm": 80
+  },
+  "genre": "lofi",
+  "key": "C",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "a",
+      "bars": 9,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII7",
+          "beats": 2.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 2.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "b",
+      "bars": 9,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "iv7",
+          "beats": 2.0
+        },
+        {
+          "rn": "i7",
+          "beats": 2.0
+        },
+        {
+          "rn": "VII7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII7",
+          "beats": 4.0
+        }
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "a",
+    "a",
+    "b",
+    "b",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "room",
+      "mix": {
+        "volume": 0.65
+      }
+    },
+    "bass": {
+      "pattern": "root_fifth"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "mix": {
+        "volume": 0.7,
+        "pan": -0.1,
+        "reverb": 0.45
+      }
+    }
+  }
+}

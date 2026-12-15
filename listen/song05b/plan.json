@@ -1,0 +1,172 @@
+{
+  "title": "Quiet Pages",
+  "request": {
+    "text": "lofi in the key of c minor, eighty bpm, for reading",
+    "genre": "lofi"
+  },
+  "genre": "lofi",
+  "key": "C",
+  "mode": "minor",
+  "bpm": 80,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody",
+        "bass"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "iiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ]
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.7,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VII",
+          "beats": 4.0
+        },
+        {
+          "rn": "iv7",
+          "beats": 4.0
+        },
+        {
+          "rn": "i7",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "bridge",
+      "bars": 4,
+      "energy": 0.45,
+      "chords": [
+        {
+          "rn": "IIImaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "VImaj7",
+          "beats": 4.0
+        }
+      ]
+    },
+    {
+      "name": "outro",
+      "bars": 4,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "i7",
+          "beats": 8.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus",
+    "outro"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "brush"
+    },
+    "bass": {
+      "pattern": "root_whole",
+      "instrument": "synth_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "instrument": "electric_piano_2",
+      "mix": {
+        "volume": 0.65,
+        "pan": 0.1,
+        "reverb": 0.4
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 1.0
+        },
+        {
+          "degree": 3,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "step_up",
+        "answer",
+        "resolve"
+      ],
+      "pitch_range": "low",
+      "instrument": "flute",
+      "mix": {
+        "volume": 0.6,
+        "pan": -0.2,
+        "reverb": 0.5
+      }
+    }
+  }
+}

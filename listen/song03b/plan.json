@@ -1,0 +1,177 @@
+{
+  "title": "Sunday Brew",
+  "request": {
+    "text": "lo-fi in Eb major, 72 BPM, cozy Sunday morning coffee",
+    "genre": "lofi",
+    "key": "Eb",
+    "mode": "major",
+    "bpm": 72,
+    "mood": [
+      "cozy",
+      "morning"
+    ]
+  },
+  "genre": "lofi",
+  "key": "Eb",
+  "mode": "major",
+  "bpm": 72,
+  "sections": [
+    {
+      "name": "intro",
+      "bars": 8,
+      "energy": 0.3,
+      "chords": [
+        {
+          "rn": "Imaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IVmaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iii7",
+          "beats": 4.0
+        },
+        {
+          "rn": "Imaj7",
+          "beats": 4.0
+        }
+      ],
+      "mute": [
+        "melody"
+      ],
+      "overrides": {
+        "drum_pattern": "lazy"
+      }
+    },
+    {
+      "name": "verse",
+      "bars": 8,
+      "chords": [
+        {
+          "rn": "ii7",
+          "beats": 4.0
+        },
+        {
+          "rn": "vi7",
+          "beats": 4.0
+        },
+        {
+          "rn": "ii7",
+          "beats": 4.0
+        },
+        {
+          "rn": "Imaj7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "r:1 5:0.5 6:1.5 4:1 | 3:1 2:0.5 4:1.5 3:1 | 1:1 5:1 6:1 r:1 | 5:0.5 4:1.5 3:1 2:1"
+    },
+    {
+      "name": "chorus",
+      "bars": 8,
+      "energy": 0.75,
+      "chords": [
+        {
+          "rn": "IVmaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "iii7",
+          "beats": 4.0
+        },
+        {
+          "rn": "Imaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "V7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "1':0.5 6:1.5 3':0.5 2':1.5 | 4':1 1':1 6:1 4':1 | 5':1 3':1 4':1 2':1 | 1':1 r:3"
+    },
+    {
+      "name": "bridge",
+      "bars": 8,
+      "energy": 0.6,
+      "chords": [
+        {
+          "rn": "viiø7",
+          "beats": 4.0
+        },
+        {
+          "rn": "IVmaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "Imaj7",
+          "beats": 4.0
+        },
+        {
+          "rn": "V7",
+          "beats": 4.0
+        }
+      ],
+      "tune": "3:1.5 2:0.5 1:1 6:1 | 5:1 4:1.5 3:0.5 2:1 | 7:1 6:1 5:1 4:1 | 3:1 2:0.5 1:2.5"
+    }
+  ],
+  "form": [
+    "intro",
+    "verse",
+    "chorus",
+    "bridge",
+    "chorus"
+  ],
+  "parts": {
+    "drums": {
+      "pattern": "boom_bap",
+      "kit": "brush"
+    },
+    "bass": {
+      "pattern": "root_whole",
+      "instrument": "acoustic_bass"
+    },
+    "chords": {
+      "voicing": "sevenths",
+      "instrument": "electric_piano_2",
+      "mix": {
+        "volume": 0.7,
+        "reverb": 0.45
+      }
+    },
+    "melody": {
+      "motif": [
+        {
+          "degree": 1,
+          "beats": 0.5
+        },
+        {
+          "degree": 3,
+          "beats": 0.5
+        },
+        {
+          "degree": 5,
+          "beats": 1.0
+        },
+        {
+          "degree": 4,
+          "beats": 1.0
+        }
+      ],
+      "develop": [
+        "repeat",
+        "answer",
+        "step_down",
+        "resolve"
+      ],
+      "instrument": "flute",
+      "mix": {
+        "volume": 0.75,
+        "pan": 0.25,
+        "reverb": 0.5
+      }
+    }
+  }
+}
