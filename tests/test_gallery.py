@@ -130,6 +130,7 @@ def test_build_writes_the_page_and_each_song(tmp_path, monkeypatch, no_audio):
     config = yaml.safe_load((ROOT / "web/gallery.yaml").read_text(encoding="utf-8"))
     config["songs"] = config["songs"][:1]
     config["revisions"] = config["revisions"][:1]
+    config.pop("listen_runs", None)  # the listening test has its own test
     (source / "gallery.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
 
     site = gallery.build(Settings(), source=source, site=tmp_path / "site", say=lambda _: None)
@@ -190,3 +191,10 @@ def test_publish_replaces_the_gh_pages_branch_and_leaves_the_rest(tmp_path, monk
 def test_publish_needs_a_built_site(tmp_path):
     with pytest.raises(RuntimeError, match="build the gallery first"):
         gallery.publish(tmp_path)
+
+
+def test_the_page_is_the_staccato_player():
+    page = (ROOT / "web/index.html").read_text(encoding="utf-8")
+    assert "<title>Staccato" in page and '<script src="app.js">' in page
+    for hook in ('id="player"', 'id="list"', 'class="chat-log"', 'class="listen-link"'):
+        assert hook in page, hook  # app.js needs each of these

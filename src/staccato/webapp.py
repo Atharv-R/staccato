@@ -242,9 +242,13 @@ def create_app(
         if name in PAGE_FILES:
             return FileResponse(source / name)
         if name == "gallery.json":
-            return {"songs": library.gallery()}
+            index = {"songs": library.gallery()}
+            if (site / "listen" / "index.html").exists():
+                index["listen"] = "listen/"
+            return index
         raise HTTPException(404)
 
     app.mount("/songs", StaticFiles(directory=site / "songs", check_dir=False))
+    app.mount("/listen", StaticFiles(directory=site / "listen", html=True, check_dir=False))
     app.mount("/local", StaticFiles(directory=library.folder))
     return app

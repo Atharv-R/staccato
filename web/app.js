@@ -522,6 +522,7 @@ window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 (async function start() {
   try {
     const data = await (await fetch("gallery.json")).json();
+    if (data.listen) $(".listen-link").hidden = false;
     state.songs = data.songs;
     for (const s of state.songs) state.byId[s.id] = s;
     await startLocal();

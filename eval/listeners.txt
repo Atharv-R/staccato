@@ -1,0 +1,5 @@
+# Result lines from the blind listening test, one per listener, as the page shows them.
+# A name and a colon in front is optional; "author:" marks my own result, which the
+# report keeps apart from everyone else's. `uv run staccato eval report` adds them up.
+# Mine was taken on the first version of the page, which only showed the totals.
+author: staccato-listen 2877c7 model=13 code=1 same=0

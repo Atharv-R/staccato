@@ -184,15 +184,18 @@ def _eval(args, settings) -> int:
         print(f"Baseline: {len(cases)} template songs -> {out}")
     if args.eval_command in ("run", "revisions", "chats", "baseline", "report"):
         from staccato.eval.chats import load_rounds, load_scenarios
+        from staccato.eval.listen import read_listeners
         from staccato.eval.report import write_report
         from staccato.eval.revisions import load_revision_cases
 
         revision_cases = load_revision_cases(Path(args.revisions))
         scenarios = load_scenarios(Path(args.scenarios))
         held_out = load_rounds(Path(args.heldout_dir))
+        listeners = read_listeners(Path(args.listeners))
         for s in write_report(
-            cases, results, Path(args.out), settings.seed, revision_cases, scenarios, held_out
-        ):
+            cases, results, Path(args.out), settings.seed, revision_cases, scenarios, held_out,
+            listeners,
+        ):  # fmt: skip
             print(
                 f"  {s.name}: {s.ran}/{s.total_cases} run, success {_pct(s.success)}, "
                 f"passes every rule {_pct(s.passed)}, first try {_pct(s.first_try)}"
@@ -448,6 +451,8 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--revisions", default="eval/revisions.jsonl")
         p.add_argument("--scenarios", default="eval/conversations.jsonl")
         p.add_argument("--heldout-dir", default="eval/heldout")
+        p.add_argument("--listeners", default="eval/listeners.txt",
+                       help="result lines from the blind listening test")  # fmt: skip
 
     args = parser.parse_args(argv)
 

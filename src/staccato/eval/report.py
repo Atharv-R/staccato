@@ -5,6 +5,7 @@ from pathlib import Path
 
 from staccato.eval.cases import Case
 from staccato.eval.chats import ChatSummary, Scenario, chat_summaries
+from staccato.eval.listen import Listener, sign_test
 from staccato.eval.revisions import (
     RevisionCase,
     RevisionSummary,
@@ -288,6 +289,44 @@ def render(cases: list[Case], sums: list[Summary]) -> str:
     return "\n".join(lines)
 
 
+def render_listeners(listeners: list[Listener]) -> list[str]:
+    """The blind listening test: the model's note-by-note tunes against the code's
+    developed motif, outside listeners and the author kept apart."""
+    lines = [
+        "## Blind listening test",
+        "",
+        "Each song plays twice with the same drums, bass and chords. Only the melody differs: "
+        "one is the tune the model wrote note by note, the other is the code's developed "
+        "motif. Listeners don't know which is which, and each gets their own song order and "
+        "A/B sides (`uv run staccato eval listen`, and online with the gallery). The p value "
+        "is a two-sided sign test over every pick that wasn't a tie. It treats each pick as "
+        "independent, which overstates the certainty when a few people judge many songs.",
+        "",
+    ]
+    for set_ in dict.fromkeys(x.set for x in listeners):
+        group = [x for x in listeners if x.set == set_]
+        rows = []
+        for label, people in (
+            ("Outside listeners", [x for x in group if not x.author]),
+            ("The author", [x for x in group if x.author]),
+        ):
+            if not people:
+                continue
+            model = sum(x.model for x in people)
+            code = sum(x.code for x in people)
+            same = sum(x.same for x in people)
+            rows.append([label, str(len(people)), f"**{model}**", str(code), str(same),
+                         f"{sign_test(model, code):.3f}"])  # fmt: skip
+        lines += [f"Song set `{set_}`:", ""] if len(listeners) != len(group) else []
+        lines += _table(
+            ["", "Listeners", "Model's melody preferred", "Code's melody preferred",
+             "About the same", "p"],
+            rows,
+        )  # fmt: skip
+        lines.append("")
+    return lines
+
+
 def write_report(
     cases: list[Case],
     results_dir: Path,
@@ -296,6 +335,7 @@ def write_report(
     revision_cases: list[RevisionCase] | None = None,
     scenarios: list[Scenario] | None = None,
     held_out: dict[int, list[Scenario]] | None = None,
+    listeners: list[Listener] | None = None,
 ) -> list[Summary]:
     """`held_out` maps each round of held-out people to them; the newest round is the
     score to quote, and the ones before it are spent."""
@@ -318,6 +358,8 @@ def write_report(
                 people, chats, f"Conversations, held out (round {n})",
                 f"eval/heldout/round{n}.jsonl", HELD_OUT if n == newest else SPENT,
             )  # fmt: skip
+    if listeners:
+        extra += render_listeners(listeners)
     if extra:
         # These go before the method notes, after the planner's misses.
         head, _, tail = text.partition("## How it is measured")

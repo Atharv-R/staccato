@@ -11,7 +11,8 @@ song listed in web/gallery.yaml this writes, in site/songs/<id>/:
 and site/gallery.json, with what the page shows about each song: the prompt, how many
 tries it took and what each try broke, what code fixed, the rule breaks it declared and
 why, and its chords. Everything comes from the run logs, so the page and the eval
-results always agree.
+results always agree. If gallery.yaml names `listen_runs`, the blind listening test is
+built in site/listen/ too.
 """
 
 import json
@@ -249,10 +250,24 @@ def build(settings: Settings, source: Path = Path("web"), site: Path = Path("sit
         songs += [first, second]
         say(f"  {case_id}: “{case.text}” on {before.title}")
 
-    index = {"songs": songs}
+    index: dict[str, Any] = {"songs": songs}
+    if config.get("listen_runs"):
+        index["listen"] = build_listen(Path(config["listen_runs"]), settings, site, say)
     (site / "gallery.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
     (site / ".nojekyll").write_text("", encoding="utf-8")  # GitHub Pages: serve as is
     return site
+
+
+def build_listen(run: Path, settings: Settings, site: Path, say=print) -> str:
+    """The blind listening test in site/listen/, from the songs in `run` with tunes."""
+    from staccato.eval.listen import build_listening_test, plans_with_tunes
+
+    plans = plans_with_tunes(run)
+    if not plans:
+        raise ValueError(f"listen_runs: no passing songs with tunes in {run}")
+    say(f"  the listening test: {len(plans)} songs, each with two melodies")
+    build_listening_test(plans, settings, site / "listen", say=lambda _: None)
+    return "listen/"
 
 
 def _git(*args: str, env: dict[str, str] | None = None) -> str:

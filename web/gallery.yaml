@@ -4,6 +4,10 @@
 # Rebuild the site after editing: uv run staccato gallery
 model_runs: eval/results/ollama_qwen3.5_9b.jsonl
 revision_runs: eval/results/revisions/ollama_qwen3.5_9b.jsonl
+# The blind listening test, served at listen/: every passing song in this run whose
+# melody the model wrote, each also played with the code's melody. Delete the line to
+# build the gallery without it.
+listen_runs: eval/results/ollama_qwen3.5_9b-tunes.jsonl
 
 songs:
   - lofi-01 # the flagship prompt: sad but hopeful
