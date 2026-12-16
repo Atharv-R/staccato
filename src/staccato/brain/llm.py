@@ -40,6 +40,10 @@ PROVIDERS = {
 }
 
 
+# Tokens Nvidia-hosted reasoning models may think for, by reasoning_effort.
+THINKING_BUDGET = {"low": 2048, "medium": 8192, "high": 16384}
+
+
 @dataclass(frozen=True)
 class Completion:
     text: str
@@ -127,12 +131,16 @@ class OpenAICompatible:
             },
         }
         if self.provider == "nvidia":
-            # Reasoning is switched off through the chat template (Nemotron 3 models), and
-            # Nemotron Nano 9B v2 also wants a /no_think line in its system prompt.
+            # Reasoning is switched on or off through the chat template (Nemotron 3
+            # models), with a token budget for how long it may think; Nemotron Nano 9B v2
+            # also wants a /no_think line in its system prompt to switch it off.
             if self.reasoning_effort == "none":
                 body["chat_template_kwargs"] = {"enable_thinking": False}
                 if "nemotron-nano-9b-v2" in self.model:
                     body["messages"] = no_think(messages)
+            elif self.reasoning_effort:
+                body["chat_template_kwargs"] = {"enable_thinking": True}
+                body["reasoning_budget"] = THINKING_BUDGET[self.reasoning_effort]
         elif self.reasoning_effort:
             body["reasoning_effort"] = self.reasoning_effort
         return body

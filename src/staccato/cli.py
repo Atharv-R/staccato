@@ -113,6 +113,8 @@ def _eval(args, settings) -> int:
 
         if args.model:
             settings = settings.model_copy(update={"model": args.model})
+        if args.reasoning:
+            settings = settings.model_copy(update={"reasoning_effort": args.reasoning})
         ids = args.ids.split(",") if args.ids else None
         chosen = select(cases, ids, args.genre, args.level, args.limit)
         label = label_for(settings.model) + (f"-{args.label}" if args.label else "")
@@ -427,6 +429,11 @@ def main(argv: list[str] | None = None) -> None:
     ev_run.add_argument("--level", choices=["easy", "hard"])
     ev_run.add_argument("--limit", type=int, help="only the first N chosen prompts")
     ev_run.add_argument("--label", help="a name for this run, kept apart from other runs")
+    ev_run.add_argument(
+        "--reasoning",
+        choices=["none", "low", "medium", "high"],
+        help="how long the model thinks first; default: config.yaml's reasoning_effort",
+    )
     ev_rev = ev_sub.add_parser("revisions", help="run the reviser on the revision cases (resumes)")
     ev_rev.add_argument("--model", help="provider/model; default: the one in config.yaml")
     ev_rev.add_argument("--ids", help="only these cases, comma-separated: pop-r01,house-r02")

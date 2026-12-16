@@ -284,6 +284,10 @@ def test_nvidia_nim_gets_the_schema_and_reasoning_switched_off(tmp_path):
     body = omni.body([{"role": "user", "content": "x"}], schema)
     assert body["chat_template_kwargs"] == {"enable_thinking": False}
     assert body["messages"][0]["role"] == "user"  # no /no_think line for Nemotron 3
+    omni.reasoning_effort = "medium"
+    body = omni.body([{"role": "user", "content": "x"}], schema)
+    assert body["chat_template_kwargs"] == {"enable_thinking": True}
+    assert body["reasoning_budget"] == 8192 and "reasoning_effort" not in body
 
 
 def test_unreachable_ollama_says_how_to_start_it():
