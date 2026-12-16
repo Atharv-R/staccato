@@ -214,3 +214,29 @@ def test_a_labelled_run_is_its_own_row(tmp_path):
     (results / "fake_scripted-no_code_fixes.jsonl").write_text(rec.model_dump_json() + "\n")
     sums = write_report([case()], results, tmp_path / "RESULTS.md")
     assert [s.name for s in sums] == ["fake/scripted", "fake/scripted (no code fixes)"]
+
+
+def test_reruns_get_a_run_to_run_section_not_headline_rows(tmp_path):
+    results = tmp_path / "r"
+    results.mkdir()
+    good, bad = record(latency_s=10.0), record(passed=False, latency_s=20.0)
+    (results / "fake_scripted-x.jsonl").write_text(good.model_dump_json() + "\n")
+    (results / "fake_scripted-x_r2.jsonl").write_text(good.model_dump_json() + "\n")
+    (results / "fake_scripted-x_r3.jsonl").write_text(bad.model_dump_json() + "\n")
+    sums = write_report([case()], results, tmp_path / "RESULTS.md")
+    assert [s.name for s in sums] == ["fake/scripted (x)"]  # the first run only
+    text = (tmp_path / "RESULTS.md").read_text()
+    assert "## Run to run" in text
+    assert "| `fake/scripted (x)` | 3 | 100%, 100%, 0% | **66.7%** |" in text
+    assert "Passed in some runs and failed in others: lofi-99." in text
+
+
+def test_one_finished_run_is_not_enough_for_an_interval(tmp_path):
+    results = tmp_path / "r"
+    results.mkdir()
+    (results / "fake_scripted-x.jsonl").write_text(record().model_dump_json() + "\n")
+    (results / "fake_scripted-x_r2.jsonl").write_text("")
+    write_report([case()], results, tmp_path / "RESULTS.md")
+    assert (
+        "1 finished run (1 still running); two are needed." in (tmp_path / "RESULTS.md").read_text()
+    )

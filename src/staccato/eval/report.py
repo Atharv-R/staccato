@@ -1,5 +1,8 @@
 """Write eval/RESULTS.md from every results file: one row per model, plus the baseline."""
 
+import math
+import re
+import statistics
 from collections import Counter
 from pathlib import Path
 
@@ -45,9 +48,37 @@ def run_name(model: str, path: Path) -> str:
     return model
 
 
+# A rerun of a labelled run: <run>_r2.jsonl, <run>_r3.jsonl, ... (the first run is <run>).
+REPEAT = re.compile(r"^(?P<base>.+)_r(?P<n>\d+)$")
+# Two-sided 95% t values by degrees of freedom (runs - 1), for the interval on the mean.
+T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306}
+
+
+def is_repeat(path: Path) -> bool:
+    """A rerun whose first run is also in the folder. Reruns get their own section, not
+    a headline row each."""
+    m = REPEAT.match(path.stem)
+    return bool(m) and path.with_name(f"{m['base']}.jsonl").exists()
+
+
+def repeat_groups(results_dir: Path) -> dict[Path, list[Path]]:
+    """Each run that has reruns, with all its runs in order: the first, then _r2, _r3..."""
+    groups: dict[Path, list[Path]] = {}
+    for path in sorted(Path(results_dir).glob("*.jsonl")):
+        if is_repeat(path):
+            m = REPEAT.match(path.stem)
+            groups.setdefault(path.with_name(f"{m['base']}.jsonl"), []).append(path)
+    return {
+        base: [base, *sorted(reruns, key=lambda p: int(REPEAT.match(p.stem)["n"]))]
+        for base, reruns in groups.items()
+    }
+
+
 def summaries(cases: list[Case], results_dir: Path, seed: int = 7) -> list[Summary]:
     out = []
     for path in sorted(Path(results_dir).glob("*.jsonl")):
+        if is_repeat(path):
+            continue
         records = read_runs(path)
         if records:
             name = run_name(records[0].model, path)
@@ -296,6 +327,58 @@ def render(cases: list[Case], sums: list[Summary]) -> str:
     return "\n".join(lines)
 
 
+def render_repeats(cases: list[Case], results_dir: Path, seed: int = 7) -> list[str]:
+    """How much the success rate moves when the same run is done again: each finished
+    run's rate, their mean with a 95% interval (t, runs - 1 degrees of freedom), and the
+    prompts that passed in some runs and failed in others."""
+    lines: list[str] = []
+    for base, paths in repeat_groups(results_dir).items():
+        runs = [score_all(cases, read_runs(path), seed) for path in paths]
+        done = [run for run in runs if len(run) == len(cases)]
+        if not lines:
+            lines += [
+                "## Run to run",
+                "",
+                "The same prompts, model and code, run again, to show how much the numbers "
+                "move from one run to the next. Only finished runs count. The 95% interval "
+                "is the mean ± t × sd / √runs.",
+                "",
+            ]
+        model = runs[0][0].record.model if runs and runs[0] else base.stem
+        name = run_name(model, base)
+        unfinished = len(runs) - len(done)
+        note = f" ({unfinished} still running)" if unfinished else ""
+        if len(done) < 2:
+            lines += [f"`{name}`: {len(done)} finished run{note}; two are needed.", ""]
+            continue
+        rates = [sum(s.success for s in run) / len(run) for run in done]
+        mean, sd = statistics.mean(rates), statistics.stdev(rates)
+        half = T95.get(len(done) - 1, 1.96) * sd / math.sqrt(len(done))
+        medians = [statistics.median(s.record.latency_s for s in run) for run in done]
+        outcomes: dict[str, set[bool]] = {}
+        for run in done:
+            for s in run:
+                outcomes.setdefault(s.case.id, set()).add(s.success)
+        changed = sorted(cid for cid, seen in outcomes.items() if len(seen) > 1)
+        lines += _table(
+            ["", "Runs", "Success, each run", "Mean", "95% interval", "Median s, each run",
+             "Prompts that changed"],
+            [[
+                f"`{name}`{note}",
+                str(len(done)),
+                ", ".join(f"{r * 100:.0f}%" for r in rates),
+                f"**{mean * 100:.1f}%**",
+                f"{max(0.0, mean - half) * 100:.1f}–{min(1.0, mean + half) * 100:.1f}%",
+                ", ".join(f"{m:.0f}" for m in medians),
+                str(len(changed)),
+            ]],
+        )  # fmt: skip
+        lines += [""]
+        if changed:
+            lines += [f"Passed in some runs and failed in others: {', '.join(changed)}.", ""]
+    return lines
+
+
 def render_listeners(listeners: list[Listener]) -> list[str]:
     """The blind listening test: the model's note-by-note tunes against the code's
     developed motif, outside listeners and the author kept apart."""
@@ -348,7 +431,7 @@ def write_report(
     score to quote, and the ones before it are spent."""
     sums = summaries(cases, results_dir, seed)
     text = render(cases, sums)
-    extra: list[str] = []
+    extra: list[str] = render_repeats(cases, results_dir, seed)
     if revision_cases:
         revisions = revision_summaries(revision_cases, Path(results_dir) / "revisions")
         if revisions:
