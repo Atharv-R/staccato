@@ -264,6 +264,28 @@ def test_request_body_asks_for_the_schema():
     assert body["response_format"]["type"] == "json_schema"
 
 
+def test_nvidia_nim_gets_the_schema_and_reasoning_switched_off(tmp_path):
+    (tmp_path / ".env").write_text("NVIDIA_API_KEY=nvapi-test\n")
+    schema = {"type": "object"}
+    model = OpenAICompatible("nvidia/nvidia/nemotron-nano-9b-v2", env_file=tmp_path / ".env")
+    assert model.base_url == "https://integrate.api.nvidia.com/v1"
+    body = model.body([{"role": "user", "content": "x"}], schema)
+    assert body["model"] == "nvidia/nemotron-nano-9b-v2"
+    assert body["response_format"]["json_schema"]["schema"] == schema
+    assert "reasoning_effort" not in body
+    assert body["messages"][0] == {"role": "system", "content": "/no_think"}
+    chat = [{"role": "system", "content": "You plan songs."}, {"role": "user", "content": "x"}]
+    assert model.body(chat, schema)["messages"][0]["content"] == "You plan songs.\n/no_think"
+    assert chat[0]["content"] == "You plan songs."  # the caller's list is left alone
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    omni = OpenAICompatible(
+        "nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", env_file=tmp_path / ".env"
+    )
+    body = omni.body([{"role": "user", "content": "x"}], schema)
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert body["messages"][0]["role"] == "user"  # no /no_think line for Nemotron 3
+
+
 def test_unreachable_ollama_says_how_to_start_it():
     model = OpenAICompatible("ollama/qwen3.5:9b", timeout_s=2)
     model.base_url = "http://127.0.0.1:9/v1"  # nothing listens here

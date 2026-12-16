@@ -1,10 +1,12 @@
 """Talk to a language model: one small client for every provider Staccato supports.
 
-Ollama (local), Groq, Gemini and OpenRouter all accept the same OpenAI-style chat
-request, so a single client covers them all, using only the standard library. The
-model is named "provider/model" in config.yaml, for example `ollama/qwen3.5:9b` or
-`groq/openai/gpt-oss-120b`. Hosted providers read their API key from the environment
-or from a `.env` file (which git ignores).
+Ollama (local), NVIDIA's hosted NIM endpoints (build.nvidia.com), Groq, Gemini and
+OpenRouter all accept the same OpenAI-style chat request, so a single client covers them
+all, using the standard library plus certifi's list of trusted certificates (some
+Python installs, such as python.org's, have none of their own). The model is named
+"provider/model" in config.yaml, for example `ollama/qwen3.5:9b` or
+`nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`. Hosted providers read their API
+key from the environment or from a `.env` file (which git ignores).
 
 The plan's JSON Schema goes with every request, and the provider constrains the output
 to it, so the reply always has the right shape. Whether it is right musically is the
@@ -13,11 +15,14 @@ verifiers' job.
 
 import json
 import os
+import ssl
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+import certifi
 
 
 @dataclass(frozen=True)
@@ -28,6 +33,7 @@ class Provider:
 
 PROVIDERS = {
     "ollama": Provider("http://localhost:11434/v1", None),
+    "nvidia": Provider("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY"),
     "groq": Provider("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
     "gemini": Provider("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "openrouter": Provider("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
@@ -48,6 +54,12 @@ class ChatModel(Protocol):
         """Send the conversation; the reply must follow the JSON Schema."""
 
 
+def tls_context() -> ssl.SSLContext:
+    """Verify hosted providers against certifi's certificates, so HTTPS works even on a
+    Python that ships without any."""
+    return ssl.create_default_context(cafile=certifi.where())
+
+
 def read_env_file(path: Path = Path(".env")) -> dict[str, str]:
     """KEY=value lines from a .env file, if there is one. Comments and blanks skipped."""
     if not path.exists():
@@ -59,6 +71,15 @@ def read_env_file(path: Path = Path(".env")) -> dict[str, str]:
             key, _, value = line.partition("=")
             values[key.strip()] = value.strip().strip("'\"")
     return values
+
+
+def no_think(messages: list[dict]) -> list[dict]:
+    """The conversation with /no_think at the end of its system prompt (one is added if
+    there is none), which is how Nemotron models are told not to reason first."""
+    if messages and messages[0]["role"] == "system":
+        first = {**messages[0], "content": f"{messages[0]['content']}\n/no_think"}
+        return [first, *messages[1:]]
+    return [{"role": "system", "content": "/no_think"}, *messages]
 
 
 class OpenAICompatible:
@@ -105,7 +126,14 @@ class OpenAICompatible:
                 "json_schema": {"name": "SongPlan", "schema": schema, "strict": True},
             },
         }
-        if self.reasoning_effort:
+        if self.provider == "nvidia":
+            # Reasoning is switched off through the chat template (Nemotron 3 models), and
+            # Nemotron Nano 9B v2 also wants a /no_think line in its system prompt.
+            if self.reasoning_effort == "none":
+                body["chat_template_kwargs"] = {"enable_thinking": False}
+                if "nemotron-nano-9b-v2" in self.model:
+                    body["messages"] = no_think(messages)
+        elif self.reasoning_effort:
             body["reasoning_effort"] = self.reasoning_effort
         return body
 
@@ -119,7 +147,10 @@ class OpenAICompatible:
             headers=headers,
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
+            context = tls_context() if self.base_url.startswith("https") else None
+            with urllib.request.urlopen(
+                request, timeout=self.timeout_s, context=context
+            ) as response:
                 data = json.load(response)
         except urllib.error.HTTPError as e:
             detail = e.read().decode(errors="replace")[:500]
