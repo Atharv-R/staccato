@@ -153,17 +153,65 @@ Melody is optional. A lot of people just want a beat, so a song is drums, bass a
 chords unless you ask for a melody. "No melody" or "I'll play the lead" both get you a
 beat.
 
+## Trying Nemotron, and where the time goes
+
+Everything above is qwen3.5:9b on my laptop. To see how much of it depends on that one
+model, I added Nvidia's hosted endpoint as a provider and ran the same 99 prompts on
+Nemotron 3 Nano Omni. It's a 30B mixture-of-experts model that uses about 3B parameters
+per token, and it's free to try on build.nvidia.com with a rate limit. It's a reasoning
+model, so I ran it twice, once with thinking off and once with a budget of 8,192
+thinking tokens. Nothing else changed: same prompts, same checks, same code fixes.
+
+| | Success | First try | Rule breaks done | Median time | Variety |
+|---|---|---|---|---|---|
+| qwen3.5:9b, local | **96%** | 28% | **7 of 10** | 51 s | 0.92 |
+| Nemotron, thinking off | 91% | **63%** | 3 of 10 | **8 s** | 0.64 |
+| Nemotron, thinking on | 94% | 52% | 4 of 10 | 75 s | **0.96** |
+
+With thinking off, Nemotron was the quickest by far and got far more plans right on the
+first try. But when I listened to the songs, a lot of them sounded alike, and the
+variety score agreed. It was leaning on the one example plan in the system prompt. It
+did do something I liked: its arrangements had more shape, like drums that come in
+after the first verse, or a melody that climbs across the song. Turning thinking on got
+the variety back up to qwen's level and gave me more original chord progressions. It
+also got every request written in words right, where the others each tripped on one or
+two. The cost is time. At 75 seconds a song, it's slower than qwen on my laptop.
+
+One thing surprised me. With thinking on, fewer plans were right on the first try (52%
+against 63%). They weren't worse. The model took more risks, so the checks caught more
+cadence and genre problems on the first try, and the retries fixed them. That's the
+checks doing their job, and it's why first-try rate on its own would have given me the
+wrong idea about which setup was better.
+
+I wouldn't rank the three on success. 91%, 94% and 96% are a few prompts apart, from
+one run each. What the runs agree on is more useful. Three prompts beat every setup,
+and all three ask for a rule to be broken on purpose. That points at how Staccato asks
+for a deliberate break, not at the model.
+
+I also wanted to know where a song's time actually goes, so I profiled the chat agent
+with NVIDIA NeMo Agent Toolkit. I didn't rewrite the agent for it. Staccato marks its
+own slow steps in a small module, and a plugin turns those marks into the toolkit's
+events, so the profiler sees each model call with its tokens and each step done by
+code. On 12 prompts with Nemotron, about 95% of the time was the model writing plans.
+The agent deciding what to do took 3%, and everything my code does, from the theory
+checks to rendering audio, came to under 2%. Input tokens outnumbered output about 5 to
+1, because every retry resends the system prompt and the last attempt. So making the
+code faster would change nothing anyone notices. What would help is fewer retries and
+a shorter prompt, or a server that caches the part of the prompt every call shares. The
+setup and numbers are in [bench/nat/](../bench/nat/README.md).
+
 ## What doesn't work yet
 
-- **The slow end.** The median time from request to song is 51 seconds, under my
-  60-second target, but one request in ten takes more than 100 seconds. A hosted model
-  would probably help, but I haven't measured it.
-- **Breaking rules on request.** This works on 7 of 10 prompts. In all three misses,
-  the model writes a perfectly conventional plan and simply doesn't make the break,
+- **The slow end.** With qwen on my laptop, the median time from request to song is 51
+  seconds, under my 60-second target, but one request in ten takes more than 100
+  seconds. Nemotron with thinking off gets the median down to 8 seconds, but its songs
+  have less variety, so there's still a trade-off I haven't solved.
+- **Breaking rules on request.** qwen manages 7 of 10 of these prompts, and Nemotron 3
+  or 4. In the misses, the model writes a conventional plan and doesn't make the break,
   whether that's "a jumpy melody that leaps wider than an octave" or "a dissonant lead
-  that clashes with the chords".
-- **Only one model.** Every number here comes from qwen3.5:9b. I'm planning to compare
-  it with hosted models.
+  that clashes with the chords". Every model I've tried misses the same three.
+- **One run per model.** Each number above comes from a single run of the 99 prompts,
+  so I can't yet say how much a rerun would move it.
 - **MIDI only,** in three genres (lo-fi, pop and house). The audio comes from a General
   MIDI SoundFont, so it's a fair test of the songwriting and arrangement, but it
   doesn't sound like a finished production.
@@ -173,5 +221,7 @@ beat.
 Python with uv, Pydantic v2, pretty_midi and FluidSynth. The MCP server uses the MCP
 Python SDK and has 13 tools to open, read, edit, revise, verify, undo and export a
 song. The local web app runs on FastAPI. There are over 750 pytest tests. Model calls
-go through a small client I wrote for any OpenAI-compatible API. Every run is logged
-as JSON, so each number in this write-up can be regenerated with one command.
+go through a small client I wrote for any OpenAI-compatible API (Ollama, Nvidia's
+hosted endpoint, Gemini, Groq, OpenRouter). Profiling uses NVIDIA NeMo Agent Toolkit as
+an optional install. Every run is logged as JSON, so each number in this write-up can be
+regenerated with one command.
