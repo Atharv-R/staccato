@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 from pydantic import Field, ValidationError
 
+from staccato import trace
 from staccato.brain import planner
 from staccato.brain.llm import ChatModel
 from staccato.brain.prompt import _genre_menu, _guide, report_problems, schema_problems
@@ -214,9 +215,11 @@ def revise(
     good: Attempt | None = None
     try:
         for n in range(1, settings.max_retries + 2):
-            with timed(record, f"try_{n}"):
+            with timed(record, f"try_{n}"), trace.purpose(f"change try {n}"):
                 reply = model.complete(messages, schema)
-                attempt = check_reply(reply.text, plan, base, asks, settings.seed)
+                with trace.span("tool", "apply and check the change", reply.text) as s:
+                    attempt = check_reply(reply.text, plan, base, asks, settings.seed)
+                    s.output = attempt.problems
             record.tokens_in += reply.tokens_in
             record.tokens_out += reply.tokens_out
             record.issues_by_try.append(

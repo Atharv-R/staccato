@@ -24,6 +24,8 @@ from typing import Protocol
 
 import certifi
 
+from staccato import trace
+
 
 @dataclass(frozen=True)
 class Provider:
@@ -154,6 +156,13 @@ class OpenAICompatible:
             data=json.dumps(self.body(messages, schema)).encode(),
             headers=headers,
         )
+        with trace.span("llm", self.name, messages) as s:
+            completion = self._send(request)
+            s.output = completion.text
+            s.tokens_in, s.tokens_out = completion.tokens_in, completion.tokens_out
+        return completion
+
+    def _send(self, request: urllib.request.Request) -> Completion:
         try:
             context = tls_context() if self.base_url.startswith("https") else None
             with urllib.request.urlopen(

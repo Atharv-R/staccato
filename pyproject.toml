@@ -18,8 +18,19 @@ dependencies = [
     "uvicorn>=0.56.0",
 ]
 
+[project.optional-dependencies]
+# Profiling with NVIDIA NeMo Agent Toolkit; see bench/nat/. The toolkit's eval runner
+# imports langchain_core even for workflows that do not use LangChain.
+nvidia = [
+    "nvidia-nat[eval,profiler]==1.10.0; python_version < '3.14'",
+    "langchain-core>=1.9; python_version < '3.14'",
+]
+
 [project.scripts]
 staccato = "staccato.cli:main"
+
+[project.entry-points."nat.plugins"]
+staccato = "staccato.nat_plugin"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

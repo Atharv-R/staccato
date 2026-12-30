@@ -20,3 +20,4 @@ runs/
 
 # The built gallery (staccato gallery)
 site/
+.tmp/

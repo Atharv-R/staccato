@@ -23,6 +23,7 @@ from typing import Any
 
 import yaml
 
+from staccato import trace
 from staccato.config import Settings
 from staccato.eval.cases import load_cases
 from staccato.eval.revisions import load_revision_cases
@@ -166,10 +167,12 @@ def write_song(
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    session = realize(plan, seed=settings.seed)
+    with trace.span("tool", "realize the plan as notes"):
+        session = realize(plan, seed=settings.seed)
     backend = MidiFileBackend(folder / "song", settings.soundfont)
     backend.load(session)
-    written = backend.save()
+    with trace.span("tool", "write the MIDI and render the audio"):
+        written = backend.save()
     if local:
         audio = written["audio"].rename(folder / "audio.wav")
     elif backend.renderer != "fluidsynth":

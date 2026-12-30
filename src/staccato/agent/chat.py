@@ -30,6 +30,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from staccato import trace
 from staccato.brain import planner
 from staccato.brain.llm import ChatModel
 from staccato.brain.request import GENRES as GENRE_WORDS
@@ -274,7 +275,8 @@ class Agent:
         messages = self.context(chat)
         schema = Step.model_json_schema()
         for _ in range(2):
-            reply = self.model.complete(messages, schema)
+            with trace.purpose("agent: decide the step"):
+                reply = self.model.complete(messages, schema)
             record.tokens_in += reply.tokens_in
             record.tokens_out += reply.tokens_out
             try:

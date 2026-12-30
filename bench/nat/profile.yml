@@ -1,0 +1,37 @@
+# Profile Staccato's chat agent with NVIDIA NeMo Agent Toolkit.
+#
+#   uv sync --extra nvidia
+#   uv run nat eval --config_file bench/nat/profile.yml
+#
+# Each prompt below is sent as the first message of a new chat, as in `staccato web`:
+# the agent decides what to do, the planner writes and checks the song (retrying with
+# the problems), and the notes and audio are written. The profiler times every model
+# call (with its tokens) and every step done by code. Its reports go to output_dir.
+# To profile the local model instead: --override workflow.model ollama/qwen3.5:9b
+
+workflow:
+  _type: staccato_agent
+  model: nvidia/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
+
+eval:
+  general:
+    output_dir: .tmp/nat/profile
+    max_concurrency: 1 # one song at a time, as one person would use it
+    dataset:
+      _type: jsonl
+      file_path: eval/prompts.jsonl
+      structure:
+        question_key: text
+        answer_key: expect
+      filter:
+        allowlist:
+          field:
+            # 4 per genre: plain asks, vague asks, and asked-for rule breaks
+            id: [lofi-01, lofi-24, lofi-28, lofi-29, pop-01, pop-26, pop-27, pop-28,
+                 house-01, house-24, house-25, house-27]
+    profiler:
+      base_metrics: true
+      compute_llm_metrics: true
+      csv_exclude_io_text: true
+      bottleneck_analysis:
+        enable_nested_stack: true

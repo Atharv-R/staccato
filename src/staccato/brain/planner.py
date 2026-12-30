@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
+from staccato import trace
 from staccato.brain.llm import ChatModel, OpenAICompatible
 from staccato.brain.prompt import (
     feedback_message,
@@ -133,9 +134,11 @@ def make_plan(
 
     try:
         for n in range(1, settings.max_retries + 2):
-            with timed(record, f"try_{n}"):
+            with timed(record, f"try_{n}"), trace.purpose(f"plan try {n}"):
                 reply = model.complete(messages, schema)
-                attempt = check_reply(reply.text, request, asks, settings.seed)
+                with trace.span("tool", "tidy and check the plan", reply.text) as s:
+                    attempt = check_reply(reply.text, request, asks, settings.seed)
+                    s.output = attempt.problems
             record.tokens_in += reply.tokens_in
             record.tokens_out += reply.tokens_out
             record.issues_by_try.append(attempt.issues)
@@ -154,7 +157,7 @@ def make_plan(
 
         passed = best is not None and best.report is not None and best.report.passed
         if not passed and best is not None and best.report is not None:
-            with timed(record, "repair"):
+            with timed(record, "repair"), trace.span("tool", "repair the plan"):
                 fixed = repair(best.plan, best.report, settings.seed)
             if fixed:
                 best = Attempt(fixed[0], fixed[1], [], [])
